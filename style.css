@@ -18,7 +18,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .live.ink{display:block}
 .ink.live,.script{font-family:var(--script);line-height:1.02}
 .live .w{display:inline-block;position:relative;will-change:transform}
-.live.ink .ink{padding:.16em .17em .2em .12em;margin:-.16em -.13em -.2em -.12em;color:#e8cb90;-webkit-text-stroke:.012em #e8cb90;
+.live.ink .ink{padding:.16em .38em .2em .12em;margin:-.16em -.34em -.2em -.12em;color:#e8cb90;-webkit-text-stroke:.012em #e8cb90;
 background:linear-gradient(105deg,#fff0 42%,#fffef2 50%,#fff0 58%) var(--glint) 0/300% 100% no-repeat,var(--gold) var(--foil) 0/260% 100%;background-clip:text;-webkit-background-clip:text;
 -webkit-mask-image:linear-gradient(100deg,#000 calc(var(--w) - 14%),#0000 var(--w));mask-image:linear-gradient(100deg,#000 calc(var(--w) - 14%),#0000 var(--w))}
 @supports(background-clip:text) or (-webkit-background-clip:text){.live.ink .ink{color:#0000;-webkit-text-stroke-color:#cfa45a}}
