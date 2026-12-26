@@ -86,8 +86,8 @@
   }
 
   /* ── The ring you fly through behind the first door ────── */
-  function ringScene(scene, env, z, y) {
-    const gold = new T.MeshStandardMaterial({ color: '#ecc987', metalness: 1, roughness: 0.17, envMap: env, envMapIntensity: 1.35, fog: false });
+  function ringScene(scene, z, y) {
+    const gold = new T.MeshStandardMaterial({ color: '#ecc987', metalness: 1, roughness: 0.17, envMapIntensity: 1.35, fog: false });
     const profile = Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return new T.Vector2(0.4 + Math.cos(a) * 0.032 * (Math.cos(a) > 0 ? 1 : 0.45), Math.sin(a) * 0.062); });
     const band = new T.Mesh(new T.LatheGeometry(profile, 120), gold);
     band.rotation.x = Math.PI / 2;
@@ -97,6 +97,7 @@
     ring.renderOrder = 8;
     scene.add(ring);
     return {
+      gold,
       update(s, time) {
         ring.visible = s.place === 'door' && s.k === 0 && s.open > 0.25 && s.local < 2.1;
         const settle = P.smooth(P.span(s.local || 0, 0.9, 1.5));
@@ -150,10 +151,9 @@
     const view = { aspect: 1, fov: 50 };
     const R = root.Rooms;
     const plan = P.plan(invite.doors.map((d) => ({ eye: R.doorBox(d.gate).eye, two: d.behind.length > 1 })));
-    const env = goldLight(renderer);
     const shared = {
       tint: root.Flowers.tint.value,
-      gold: new T.MeshStandardMaterial({ color: '#e8c685', metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.5, fog: false }),
+      gold: new T.MeshStandardMaterial({ color: '#e8c685', metalness: 1, roughness: 0.3, envMapIntensity: 1.5, fog: false }),
       noise: root.Materials.image('img/noise.png', (t) => { t.wrapS = t.wrapT = T.RepeatWrapping; }).texture,
       smoke: root.Materials.image('img/smoke.png').texture, glow: R.glowTexture(),
       shadeDown: R.shadeTexture([[0, 'rgba(40,20,20,.55)'], [1, 'rgba(40,20,20,0)']], true),
@@ -168,7 +168,7 @@
     const rooms = plan.legs.map((leg, k) => R.courtyard(leg, invite.doors[k], view, shared));
     const hall = R.corridor(plan.corridorZ, invite.corridor.banners, view);
     [front, ...rooms, hall].forEach((r) => scene.add(r.group));
-    const ring = ringScene(scene, env, plan.legs[0].gate - 1.05, plan.legs[0].eye);
+    const ring = ringScene(scene, plan.legs[0].gate - 1.05, plan.legs[0].eye);
     const joined = hands(scene, invite.hands.src, plan.legs[0].gate + 2.5, view);
     const drift = air(scene);
     let names = null;
@@ -185,33 +185,60 @@
     let lettersReady = false;
     let shineFrom = 0;
     scene.add(camera);
-    function gild() {
+    const grainsFor = () => Math.min(width, 1200) * 3 + 800;
+    const halfView = () => Math.tan((view.fov * Math.PI) / 360);
+    function gildCrest() {
       if (!lettersReady) return;
-      const tall = view.aspect < 0.85;
-      const grains = Math.min(width, 1200) * 3 + 800;
-      const half = Math.tan((view.fov * Math.PI) / 360);
+      const half = halfView();
       if (!crest) {
-        crest = root.Gilt.make(root.Gilt.crestArt([invite.groom[0], invite.bride[0]], invite.crestRim), 1, { grains });
+        crest = root.Gilt.make(root.Gilt.crestArt([invite.groom[0], invite.bride[0]], invite.crestRim), 1, { grains: grainsFor() });
         camera.add(crest.group);
       }
       crest.group.position.set(0, 0, -CREST_AT);
       crest.group.scale.setScalar(2 * half * CREST_AT * Math.min(0.62, view.aspect * 0.8));
+      crest.sizeDust(renderer.domElement.height, view.fov);
+    }
+    function gildNames() {
+      const tall = view.aspect < 0.85;
+      const half = halfView();
       const wide = 2 * half * NAMES_AT * view.aspect;
       if (names) { scene.remove(names.group); names.dispose(); }
-      names = root.Gilt.make(root.Gilt.wordsArt(tall ? [`${invite.groom} &`, invite.bride] : [`${invite.groom} & ${invite.bride}`]), Math.min(wide * (tall ? 0.92 : 0.74), 16), { bevel: 11, grains: grains * 1.3 });
+      names = root.Gilt.make(root.Gilt.wordsArt(tall ? [`${invite.groom} &`, invite.bride] : [`${invite.groom} & ${invite.bride}`]), Math.min(wide * (tall ? 0.92 : 0.74), 16), { bevel: 11, grains: grainsFor() * 1.3 });
       const up = P.START_PITCH + Math.atan((tall ? 0.56 : 0.56) * half);
       names.group.position.set(0, P.START_EYE + Math.sin(up) * NAMES_AT, P.OUTSIDE - Math.cos(up) * NAMES_AT);
       names.group.rotation.x = P.START_PITCH;
       scene.add(names.group);
-      const px = renderer.domElement.height;
-      crest.sizeDust(px, view.fov); names.sizeDust(px, view.fov);
+      names.sizeDust(renderer.domElement.height, view.fov);
+    }
+    /* Everything the crest can do without. It runs in slices behind the finished crest, so
+       guests see gold forming within moments of opening the link, not a frozen sky. */
+    const breathe = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); });
+    function compile(thing) {
+      const bench = new T.Scene();
+      bench.fog = scene.fog;
+      bench.children = [thing]; // looked at, not moved
+      renderer.compile(bench, camera);
+    }
+    let prepared = null;
+    async function prepareAll() {
+      const steps = [
+        () => { const env = goldLight(renderer); [shared.gold, ring.gold].forEach((m) => { m.envMap = env; m.needsUpdate = true; }); },
+        () => { resize(); if (lettersReady && width) gildNames(); },
+        ...[front, ...rooms, hall].map((r) => () => compile(r.group)),
+        () => renderer.compile(scene, camera),
+      ];
+      await breathe(); await breathe(); // let the words under the crest appear first
+      for (const step of steps) { step(); await breathe(); }
+      warming = true;
     }
     /* Hands pictures to the graphics card one at a time while the opening plays, so no door stutters. */
     const WARM_EVERY = 3; const LOOK_AGAIN = 90;
     const warmed = new Set();
     let queue = [];
     let beats = 0;
+    let warming = false;
     function warm() {
+      if (!warming) return;
       beats += 1;
       if (beats % LOOK_AGAIN === 1) {
         const found = new Set();
@@ -226,12 +253,12 @@
       queue = queue.filter((_, k) => k !== i);
     }
     function liveGold(s, time) {
-      if (!names) return;
       const outside = s.place === 'outside';
       const tilt = { tiltX: look.x * 0.7 + Math.sin(time * 0.35) * 0.35, tiltY: -look.y * 0.5 };
       if (!shineFrom && act.names === 1) shineFrom = time;
       const shine = shineFrom ? ((time - shineFrom) % 7) / 2.6 - 0.35 : -1;
-      names.set({ gather: outside ? act.names : 0, leave: P.span(shown, 0.1, 0.75), shine, time, ...tilt });
+      if (names) names.set({ gather: outside ? act.names : 0, leave: P.span(shown, 0.1, 0.75), shine, time, ...tilt });
+      if (!crest) return;
       crest.set({ gather: outside ? act.crest : 0, leave: Math.max(act.crestLeave, P.span(shown, 0.05, 0.5)), shine: act.crestShine, time, ...tilt });
       crest.group.rotation.set(look.y * 0.12, look.x * 0.2 + (1 - act.crest) * -0.5, 0);
     }
@@ -247,7 +274,8 @@
       renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, MAX_DPR));
       renderer.setSize(w, h, false);
       [front, ...rooms, hall].forEach((r) => r.layout());
-      gild();
+      gildCrest();
+      if (names) gildNames();
     }
 
     const c1 = new T.Color(); const c2 = new T.Color();
@@ -310,7 +338,9 @@
       jump() { shown = null; },
       act,
       /** Call once the wedding lettering has loaded, before the opening plays. */
-      relabel() { lettersReady = true; if (width) gild(); renderer.compile(scene, camera); },
+      relabel() { lettersReady = true; if (width) gildCrest(); },
+      /** Everything beyond the crest. @returns a promise; safe to call again */
+      prepare() { prepared = prepared || prepareAll(); return prepared; },
       lookAt(x, y) { look.tx = x; look.ty = y; },
       toss: drift.toss,
       sleep() { rooms.forEach((r) => r.sleep()); },

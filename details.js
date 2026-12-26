@@ -115,7 +115,9 @@
       [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => {
         const text = String(v).padStart(i ? 2 : 1, '0');
         if (cells[i].textContent === text) return;
+        const first = !cells[i].textContent;
         cells[i].textContent = text;
+        if (first) return;
         cells[i].classList.remove('tick');
         void cells[i].offsetWidth; // restart the little drop
         cells[i].classList.add('tick');

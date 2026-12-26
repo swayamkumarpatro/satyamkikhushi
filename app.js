@@ -161,7 +161,7 @@
       if (!entered) { entered = true; scene.toss(0, 0); }
       glide(stops[0], e.timeStamp || performance.now());
     });
-    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), () => root.Sound.available && !root.Sound.on); };
+    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), () => root.Sound.available && !root.Sound.on, scene.prepare); };
     if (document.fonts && document.fonts.load) Promise.all(['200px "Imperial Script"', '40px "Rozha One"'].map((f) => document.fonts.load(f))).catch(() => { /* a fallback script is used */ }).then(curtainUp);
     else curtainUp();
     requestAnimationFrame(tick);

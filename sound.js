@@ -89,7 +89,7 @@
     start() {
       if (playing) return Promise.resolve(true);
       wanted = true;
-      audio();
+      if (!navigator.userActivation || navigator.userActivation.hasBeenActive) audio();
       unlockOthers();
       return play(current);
     },
