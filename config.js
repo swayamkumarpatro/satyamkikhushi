@@ -23,7 +23,6 @@ window.INVITE = {
   contacts: [{ name: 'Smt. K. Sangita Patro & Sri K. Manoj Kumar Patro', role: 'Hill Patna, Berhampur', phones: ['+91 94371 60917', '+91 94393 57222', '+91 70084 63900'] }],
   /* Songs change as guests walk. A door plays the song named in its `song`; everywhere else plays `khushi`. */
   songs: { khushi: 'audio/khushiyan.mp3', baraat: 'audio/baraat.mp3', shehnai: 'audio/shehnai.mp3' },
-  photoCredit: 'Bishnupriya Studio',
 
   opening: {
     line: 'Sab khushi dhoondte hain. Satyam ko mil gayi.',

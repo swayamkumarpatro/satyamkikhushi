@@ -189,7 +189,6 @@
     $('sign').textContent = C.signoff;
     $('footNames').textContent = couple;
     $('footTag').textContent = C.hashtag;
-    $('credit').textContent = C.photoCredit ? `Couple photographs by ${C.photoCredit}. Haveli and ceremony pictures from Unsplash and Pexels. “Khushiyan Da Chadeya” by Goldie Sohel; other songs from Pixabay.` : '';
     const crest = () => root.Gilt.seal($('seal'), [C.groom[0], C.bride[0]], C.crestRim, root.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); document.fonts.ready.then(crest); } }, { rootMargin: '600px' });
     near.observe($('seal'));
