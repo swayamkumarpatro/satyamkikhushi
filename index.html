@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="walk">
+<head>
+<meta charset="utf-8">
+<title>Manas &amp; Sushree Rani | #SatyamkiKhushi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120828">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Imperial+Script&family=Mukta:wght@400;500;600&family=Rozha+One&display=swap">
+<link rel="stylesheet" href="shapes.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+<link rel="canonical" href="https://swayamkumarpatro.github.io/satyamkikhushi/">
+<meta name="robots" content="noindex">
+<meta name="description" content="Tuesday, 26 January 2027, Berhampur. Step into the haveli. #SatyamkiKhushi">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Manas &amp; Sushree Rani are getting married">
+<meta property="og:description" content="Tuesday, 26 January 2027, Berhampur. Step into the haveli. #SatyamkiKhushi">
+<meta property="og:url" content="https://swayamkumarpatro.github.io/satyamkikhushi/">
+<meta property="og:image" content="https://swayamkumarpatro.github.io/satyamkikhushi/share-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="intro">
+<a class="skip" href="#programme">Skip the walk, go to the programme</a>
+
+<header class="bar">
+  <a class="tag" href="#walk" id="tag"><canvas id="mark" width="128" height="112" aria-hidden="true"></canvas></a>
+  <nav aria-label="Sections">
+    <button type="button" id="music" aria-pressed="false">Music: off</button>
+    <a href="#programme">Programme</a>
+    <a href="#rsvp" class="plaque">RSVP</a>
+  </nav>
+</header>
+
+<main>
+  <section class="walk" id="walk" aria-label="A walk through the haveli">
+    <div class="stage" id="stage">
+      <canvas id="view" aria-hidden="true"></canvas>
+      <div class="veil" id="veil"></div>
+
+      <div class="say opening" id="opening">
+        <h1 class="unseen" id="names"></h1>
+        <p class="fondly" id="fondly"></p>
+        <p class="hint" id="openDate"></p>
+        <span class="lift"><button type="button" class="plaque" id="enter" disabled>Lighting the lamps…</button></span>
+      </div>
+      <div class="say beat" id="beat"><p class="line" id="openLine"></p><p class="means" id="openMeans"></p></div>
+
+      <div id="chapters"></div>
+
+      <div class="say hallway" id="hallFirst"><h2></h2><p></p></div>
+      <div class="say arrival" id="hallLast"><div class="arch"><div class="arch-in"><i></i><h2></h2><p></p><a class="plaque rani" href="#rsvp">Say you’re coming</a></div></div></div>
+
+      <div class="next lift" id="nextBox" hidden><button type="button" class="plaque" id="next"></button></div>
+    </div>
+  </section>
+
+  <section class="scene letter" aria-labelledby="letterH"><div class="back" aria-hidden="true"><i></i></div><div class="toran" aria-hidden="true"></div>
+    <div class="arch"><div class="arch-in"><i></i><div id="letterIn"></div></div></div><div class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></section>
+
+  <section class="scene album" id="album" aria-labelledby="albumH"><div class="back" aria-hidden="true"><i></i></div><div class="toran two" aria-hidden="true"></div>
+    <div class="head"><h2 id="albumH" data-live="ink">Khushi, framed</h2>
+      <p>From the evening it became official. Swipe along the wall.</p></div>
+    <div class="wall" id="wall" tabindex="0" role="group" aria-label="Photo wall"></div>
+    <div class="turn"><button type="button" class="plaque" id="wallPrev" aria-label="Previous photo">‹</button><button type="button" class="plaque" id="wallNext" aria-label="Next photo">›</button></div>
+  </section>
+
+  <section class="scene programme" id="programme" aria-labelledby="progH"><div class="back" aria-hidden="true"><i></i></div><div class="toran" aria-hidden="true"></div>
+    <div class="head"><h2 id="progH" data-live="ink">Five doors, five khushiyan</h2>
+      <p id="progNote"></p></div>
+    <div class="count" id="count" role="timer" aria-label="Time until the wedding" hidden></div>
+    <div class="doors" id="doors"></div>
+    <div class="place arch"><div class="arch-in"><i></i><div id="place"></div></div></div>
+  </section>
+
+  <section class="scene rsvp" id="rsvp" aria-labelledby="rsvpH"><div class="back" aria-hidden="true"><i></i></div><div class="toran two" aria-hidden="true"></div>
+    <div class="head">
+      <h2 id="rsvpH" data-live="ink">Aa rahe ho na?</h2>
+      <p>You are coming, right? Tell us who’s with you, and we’ll keep the doors open.</p>
+      <p id="rsvpBy"></p>
+      <div id="contacts"></div>
+    </div>
+    <div class="arch"><div class="arch-in"><i></i><form id="form" novalidate>
+      <div class="field"><label for="r-name">Your name</label>
+        <input id="r-name" name="name" autocomplete="name" maxlength="80" aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+      <fieldset><legend>Will you be there?</legend>
+        <div class="pick"><input type="radio" name="coming" id="r-yes" value="yes"><label class="plaque" for="r-yes">Haan ji, pakka!</label>
+        <input type="radio" name="coming" id="r-no" value="no"><label class="plaque" for="r-no">Sadly, no</label></div>
+        <p class="err" id="e-coming"></p></fieldset>
+      <div id="yesOnly">
+        <div class="field"><label for="r-count">How many of you?</label>
+          <div class="step"><button type="button" id="less" class="plaque" aria-label="One fewer">−</button>
+          <input id="r-count" name="count" type="number" inputmode="numeric" min="1" max="20" value="2" aria-describedby="e-count">
+          <button type="button" id="more" class="plaque" aria-label="One more">+</button></div><p class="err" id="e-count"></p></div>
+        <fieldset><legend>Which doors will you walk through?</legend><div class="pick" id="r-events"></div><p class="err" id="e-events"></p></fieldset>
+        <div class="field"><label for="r-food">Food</label><select id="r-food" name="food"></select></div>
+      </div>
+      <div class="field"><label for="r-note">A blessing for the couple (optional)</label><textarea id="r-note" name="note" rows="3" maxlength="500"></textarea></div>
+      <button class="plaque rani send" type="submit">Write my reply</button>
+      <div class="done" id="done" role="status" tabindex="-1" hidden>
+        <h3 id="doneH"></h3><p id="doneP"></p><pre id="doneMsg"></pre>
+        <p><a class="plaque rani" id="doneWa" target="_blank" rel="noopener">Open WhatsApp</a> <button type="button" class="plain" id="doneCopy">Copy the message</button></p>
+      </div>
+    </form></div></div><div class="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <footer class="finale" id="finale"><div class="toran" aria-hidden="true"></div>
+    <img id="finaleImg" loading="lazy" alt="">
+    <div class="finale-in"><canvas id="seal" class="seal" width="720" height="720" role="img" aria-label="The M and S wedding crest"></canvas><p class="sign" id="sign"></p><p class="big" id="footNames" data-live="ink"></p><p class="tagline" id="footTag" data-live="ink"></p>
+      <button type="button" class="plaque" id="share">Copy the invite to share</button>
+      <p class="credit" id="credit"></p></div>
+  </footer>
+</main>
+<canvas id="petals" aria-hidden="true" hidden></canvas>
+<p class="toast" id="toast" role="status"></p>
+
+<script src="lib.js"></script>
+<script src="config.js"></script>
+<script src="path.js"></script>
+<script src="shapes.js"></script>
+<script src="live.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="gilt.js"></script>
+<script src="prologue.js"></script>
+<script src="materials.js"></script>
+<script src="flowers.js"></script>
+<script src="rooms.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
+<script src="details.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
