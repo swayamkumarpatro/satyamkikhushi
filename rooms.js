@@ -314,10 +314,11 @@
       if (M.isClip(b.src)) clips.push({ clip: M.moving(b.src), u, i });
     });
 
+    let picSize = [1, 1];
     function layout() {
       const h = 2 * P.BEHIND * Math.tan((view.fov * Math.PI) / 360) * 1.04;
       const w = Math.max(h * view.aspect, 0.9);
-      picMesh.scale.set(w, h, 1);
+      picSize = [w, h];
       pic.uniforms.planeAspect.value = w / h;
       const near = [[box.x0, box.y0], [box.x1, box.y0], [box.x1, box.y1], [box.x0, box.y1]].map(([x, y]) => new T.Vector3(x, y, -0.004));
       const far = [[-w / 2, box.eye - h / 2], [w / 2, box.eye - h / 2], [w / 2, box.eye + h / 2], [-w / 2, box.eye + h / 2]].map(([x, y]) => new T.Vector3(x, y, -P.BEHIND + 0.001));
@@ -369,7 +370,10 @@
       u.time.value = time;
       u.mixAmt.value = here ? s.mix : 0;
       u.dissolve.value = here ? s.dissolve : 0;
-      u.zoom.value = 1.03 + (here ? P.span(s.local, 1.2, 3.2) * 0.12 : 0);
+      u.zoom.value = 1.02 + (here ? P.span(s.local, 1.2, 3.2) * 0.1 : 0);
+      // Walking in must not magnify the picture: it keeps filling the view exactly, until it breaks up.
+      const nearness = past ? P.clamp((camZ - leg.gate + P.BEHIND) / P.BEHIND, 0.35, 1) : 1;
+      picMesh.scale.set(picSize[0] * nearness, picSize[1] * nearness, 1);
       picMesh.visible = here && s.dissolve < 1;
       clips.forEach(({ clip, u: names, i }) => {
         const near = here && s.local > 0.3;

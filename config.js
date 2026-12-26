@@ -15,6 +15,7 @@ window.INVITE = {
   city: 'Berhampur',
   dateLine: 'Tuesday, 26 January 2027',
   weddingStart: '2027-01-26T17:05:00+05:30', // the countdown runs to this moment
+  countdownTo: 'until the Minkadharana, 5:05 PM',
   utcOffset: '+05:30', // India time
   rsvpBy: '',          // e.g. '2027-01-15'
   rsvpPhone: '+91 70084 63900',       // WhatsApp number for replies, e.g. '+91 98765 43210'
@@ -22,12 +23,12 @@ window.INVITE = {
   /* As printed on the back of the card. The flat number is left off this page on purpose. */
   contacts: [{ name: 'Smt. K. Sangita Patro & Sri K. Manoj Kumar Patro', role: 'Hill Patna, Berhampur', phones: ['+91 94371 60917', '+91 94393 57222', '+91 70084 63900'] }],
   /* Songs change as guests walk. A door plays the song named in its `song`; everywhere else plays `khushi`. */
-  songs: { khushi: 'audio/khushiyan.mp3', baraat: 'audio/baraat.mp3', shehnai: 'audio/shehnai.mp3' },
+  songs: { khushi: 'audio/khushiyan.mp3', baraat: 'audio/baraat.mp3', mehndi: 'audio/mehndi.mp3', rab: 'audio/rab.mp3' },
 
   opening: {
     line: 'Sab khushi dhoondte hain. Satyam ko mil gayi.',
     meaning: 'Everyone looks for happiness. Satyam found his.',
-    button: 'Open the haveli',
+    cue: 'Scroll to open the haveli',
   },
 
   /* The formal invitation, worded as on the printed card. */
@@ -65,7 +66,7 @@ window.INVITE = {
       id: 'procession', song: 'baraat', gate: 'cream', knock: 'Doosra darwaza', khushi: 'Aane ki khushi',
       hindi: 'बारात', name: 'Procession', tease: 'Subah subah, dhol ke saath.',
       line: 'Baraat aa rahi hai! Alarm lagao, dhol uthao.',
-      behind: [{ src: 'video/dhol.mp4', poster: 'video/dhol.jpg', focus: [0.55, 0.5], alt: 'A drummer playing a dhol' }],
+      behind: [{ src: 'video/dhol.mp4', poster: 'video/dhol.jpg', focus: [0.44, 0.5], alt: 'A drummer playing a dhol' }],
       powder: '#ffb735',
       prints: [
         { src: 'photos/holding.webp', alt: 'Satyam holding Khusi’s hands on stage' },
@@ -75,7 +76,7 @@ window.INVITE = {
       date: '2027-01-26', start: '07:30', end: '09:30',
     },
     {
-      id: 'batabarana', song: 'shehnai', gate: 'green', knock: 'Teesra darwaza', khushi: 'Swagat ki khushi',
+      id: 'batabarana', song: 'mehndi', gate: 'green', knock: 'Teesra darwaza', khushi: 'Swagat ki khushi',
       hindi: 'स्वागत', name: 'Batabarana', tease: 'The lamps are lit, the thali is ready.',
       line: 'Phool, deep aur dher saara pyaar. Welcome him like you mean it.',
       behind: [{ src: 'img/diyas-tray.webp', focus: [0.45, 0.5], alt: 'A brass tray of lit diyas and flower petals' }],
@@ -92,8 +93,8 @@ window.INVITE = {
       hindi: 'प्रीतिभोज', name: 'Reception & lunch', tease: 'You can smell the jalebi from here.',
       line: 'Khana, gaana, aur ek aur jalebi. Diet kal se.',
       behind: [
-        { src: 'img/jalebi.webp', focus: [0.5, 0.5], alt: 'A plate of jalebi and gulab jamun' },
-        { src: 'img/feet.webp', focus: [0.45, 0.4], alt: 'A dancer’s feet with ankle bells on a carpet of petals' },
+        { src: 'video/thali.mp4', poster: 'video/thali.jpg', focus: [0.68, 0.6], alt: 'Biryani being served onto a full thali, with copper cups and little lit diyas' },
+        { src: 'video/stage.mp4', poster: 'video/stage.jpg', focus: [0.48, 0.56], alt: 'A reception stage covered in red roses, with gold chairs' },
       ],
       powder: '#cdb2ee',
       prints: [
@@ -105,16 +106,19 @@ window.INVITE = {
       date: '2027-01-26', start: '12:30', end: '16:30',
     },
     {
-      id: 'minkadharana', song: 'shehnai', gate: 'rose', knock: 'Paanchva darwaza', khushi: 'Saath chalne ki khushi',
+      id: 'minkadharana', song: 'rab', gate: 'rose', knock: 'Paanchva darwaza', khushi: 'Saath chalne ki khushi',
       hindi: 'शुभ विवाह', name: 'Minkadharana', tease: 'Bas yahi pal. This is the moment.',
       line: '5:05, not a minute later. Two families, one blessing, forever.',
-      behind: [{ src: 'video/pheras.mp4', poster: 'video/pheras.jpg', focus: [0.5, 0.5], alt: 'Turmeric-covered hands in front of the wedding fire' }],
+      behind: [
+        { src: 'video/ritual.mp4', poster: 'video/ritual.jpg', focus: [0.6, 0.5], alt: 'Holy water poured over the couple’s joined hands' },
+        { src: 'img/tying.webp', focus: [0.6, 0.6], alt: 'The sacred yellow thread of the mangalsutra being tied at the bride’s neck' },
+      ],
       powder: '#ffc37a',
       prints: [
         { src: 'photos/roses.webp', alt: 'Khusi and Satyam back to back, Khusi holding red roses' },
         { src: 'photos/laughing.webp', alt: 'Satyam holding Khusi’s hand as they both laugh' },
       ],
-      explain: 'The sacred moment of the wedding. Please be seated a little before 5:05 PM.',
+      explain: 'The mangalsutra is tied, and two families become one. Please be seated a little before 5:05 PM.',
       date: '2027-01-26', start: '17:05', end: '18:30',
     },
   ],
@@ -141,7 +145,19 @@ window.INVITE = {
   ],
 
   finale: { src: 'photos/throne.webp', alt: 'Khusi seated on a white and silver sofa, Satyam standing beside her' },
-  foodOptions: ['Vegetarian', 'Non-vegetarian', 'Jain', 'Vegan'],
+  /* The reply form. `parties` is what the pass says for the number of guests chosen. */
+  rsvp: {
+    parties: [
+      { upTo: 1, title: 'Solo superstar', line: 'Akele? Dance partner yahin mil jayega.' },
+      { upTo: 2, title: 'Jodi No. 1', line: 'Do ka dum! The more, the merrier.' },
+      { upTo: 4, title: 'Happy family', line: 'Chhota parivaar, bada dhamaal.' },
+      { upTo: 8, title: 'Full family, full volume', line: 'Poora parivaar! Dance floor bada karwate hain.' },
+      { upTo: 20, title: 'Poori baraat', line: 'Yeh toh poori baraat hai! Bus book kar lein?' },
+    ],
+    awayTitle: 'Dil se saath',
+    awayLine: 'Far from the haveli, close to our hearts',
+    blessings: ['Sada khush raho!', 'Jodi salamat rahe!', 'Kisi ki nazar na lage!', 'Party kab hai?'],
+  },
   signoff: 'Aapke aagman ki pratiksha mein',
   share: 'Manas & Sushree Rani (our Satyam & Khusi) are getting married on 26 January 2027 in Berhampur, and you’re the last khushi on the list. Open the haveli:',
 };

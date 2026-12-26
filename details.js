@@ -1,18 +1,12 @@
-/* After the walk: photo wall, programme, venue, RSVP and sharing. */
+/* After the walk: photo wall, programme, venue and sharing. */
 (function (root) {
   'use strict';
   const C = root.INVITE;
   const L = root.InviteLib;
   const esc = L.escapeHtml;
   const $ = (id) => document.getElementById(id);
-  const DRAFT = 'haveli-rsvp-draft';
-  const FIELDS = ['name', 'count', 'food', 'note'];
   const TOAST_MS = 4000;
   const couple = `${C.groom} & ${C.bride}`;
-  const store = {
-    get() { try { return JSON.parse(localStorage.getItem(DRAFT) || 'null'); } catch (e) { return null; } },
-    set(v) { try { localStorage.setItem(DRAFT, v ? JSON.stringify(v) : ''); } catch (e) { /* private mode: nothing to keep */ } },
-  };
 
   function toast(text) {
     $('toast').textContent = text;
@@ -106,10 +100,12 @@
     const box = $('count');
     const names = ['days', 'hours', 'minutes', 'seconds'];
     box.innerHTML = names.map((n) => `<div><b data-n="${n}"></b><span>${n}</span></div>`).join('');
+    $('countTo').textContent = C.countdownTo;
     const cells = names.map((n) => box.querySelector(`[data-n=${n}]`));
     const draw = () => {
       const left = at - Date.now();
       box.hidden = left <= 0;
+      $('countTo').hidden = left <= 0;
       if (left <= 0) { clearInterval(timer); return; }
       const s = Math.floor(left / 1000);
       [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => {
@@ -127,65 +123,6 @@
     draw();
   }
 
-  /* ── RSVP ──────────────────────────────────────────────── */
-  const read = () => ({
-    ...Object.fromEntries(FIELDS.map((f) => [f, $(`r-${f}`).value])),
-    coming: ($('form').querySelector('[name=coming]:checked') || {}).value || '',
-    events: [...$('r-events').querySelectorAll(':checked')].map((i) => i.value),
-  });
-  function errors(e, focus) {
-    const at = { name: 'r-name', coming: 'r-yes', count: 'r-count', events: 'r-events' };
-    Object.keys(at).forEach((k) => {
-      $(`e-${k}`).textContent = e[k] || '';
-      if (k === 'name' || k === 'count') $(at[k]).setAttribute('aria-invalid', !!e[k]);
-    });
-    const bad = Object.keys(at).find((k) => e[k]);
-    if (focus && bad) { const el = $(at[bad]); (el.matches('input') ? el : el.querySelector('input')).focus(); }
-  }
-  function rsvp() {
-    const events = C.doors.filter((d) => !d.done);
-    $('r-events').innerHTML = events.map((d) => `<input type="checkbox" id="r-ev-${esc(d.id)}" value="${esc(d.id)}" checked><label class="plaque" for="r-ev-${esc(d.id)}">${esc(d.name)}</label>`).join('');
-    $('r-food').innerHTML = C.foodOptions.map((f) => `<option>${esc(f)}</option>`).join('');
-    $('rsvpBy').textContent = C.rsvpBy ? `Please reply by ${L.formatDay(C.rsvpBy)}.` : '';
-    $('contacts').innerHTML = C.contacts.map((p) => `<p>Questions? Call ${esc(p.name)} in ${esc(p.role)}.</p><p class="calls">${p.phones.map((n) => `<a class="plaque" href="tel:${esc(n.replace(/[^\d+]/g, ''))}" aria-label="Call ${esc(n)}">${esc(n)}</a>`).join('')}</p>`).join('');
-    let tried = false;
-    const sync = () => { $('yesOnly').hidden = read().coming === 'no'; };
-    const saved = store.get();
-    if (saved && typeof saved === 'object') {
-      FIELDS.forEach((f) => { if (typeof saved[f] === 'string' && saved[f]) $(`r-${f}`).value = saved[f]; });
-      if (saved.coming === 'yes' || saved.coming === 'no') $(`r-${saved.coming}`).checked = true;
-      if (Array.isArray(saved.events)) $('r-events').querySelectorAll('input').forEach((i) => { i.checked = saved.events.includes(i.value); });
-    }
-    sync();
-    const edited = () => { sync(); $('done').hidden = true; if (tried) errors(L.validateRsvp(read()), false); store.set(read()); };
-    $('form').addEventListener('input', edited);
-    const bump = (n) => { $('r-count').value = Math.min(L.MAX_GUESTS, Math.max(1, (parseInt($('r-count').value, 10) || 1) + n)); edited(); };
-    $('less').addEventListener('click', () => bump(-1));
-    $('more').addEventListener('click', () => bump(1));
-    $('form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      tried = true;
-      const d = read();
-      const bad = L.validateRsvp(d);
-      errors(bad, true);
-      if (Object.keys(bad).length) return;
-      const msg = L.rsvpMessage(d, { couple, eventNames: Object.fromEntries(events.map((x) => [x.id, x.name])) });
-      const yes = d.coming === 'yes';
-      root.Live.dress($('doneH'), 'ink', yes ? `Ab haveli poori hui, ${d.name.trim().split(/\s+/)[0]}!` : 'Aapki kami khalegi');
-      $('doneH').classList.add('dark-ink');
-      root.Live.play($('doneH'), true);
-      if (yes) root.Live.toss();
-      $('doneP').textContent = `${yes ? 'Now the haveli is full.' : 'We’ll miss you.'} Your reply is ready. It reaches the family once you press send in WhatsApp${C.rsvpPhone ? '' : ' (choose who to send it to)'}.`;
-      $('doneMsg').textContent = msg;
-      $('doneWa').href = L.whatsappUrl(C.rsvpPhone, msg);
-      $('done').hidden = false;
-      $('done').focus();
-      store.set(null);
-      root.Sound.chime();
-    });
-    $('doneCopy').addEventListener('click', () => copy($('doneMsg').textContent, 'Copied. Paste it into any chat.'));
-  }
-
   function ending() {
     Object.assign($('finaleImg'), { src: C.finale.src, alt: C.finale.alt });
     $('sign').textContent = C.signoff;
@@ -197,5 +134,5 @@
     $('share').addEventListener('click', () => copy(`${C.share} ${location.href.split('#')[0]}`, 'Copied. Paste it into WhatsApp.'));
   }
 
-  root.Details = { when, setup() { letter(); album(); programme(); countdown(); rsvp(); ending(); } };
+  root.Details = { when, setup() { letter(); album(); programme(); countdown(); root.Rsvp.setup(copy); ending(); } };
 })(typeof self !== 'undefined' ? self : this);

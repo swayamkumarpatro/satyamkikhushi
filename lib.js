@@ -226,7 +226,6 @@
       const n = Number(d.count);
       lines.push(`Coming: Yes, ${n} ${n === 1 ? 'guest' : 'guests'}`);
       lines.push(`Events: ${d.events.map((id) => ctx.eventNames[id] || id).join(', ')}`);
-      if (d.food) lines.push(`Food: ${d.food}`);
       if (d.arrival && d.arrival.trim()) lines.push(`Arriving: ${d.arrival.trim()}`);
       if (d.phone && d.phone.trim()) lines.push(`Phone: ${d.phone.trim()}`);
     } else {

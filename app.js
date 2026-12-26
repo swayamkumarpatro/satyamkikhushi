@@ -8,7 +8,8 @@
   const $ = (id) => document.getElementById(id);
   const calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LOAD_PATIENCE_MS = 9000;
-  const GLIDE_PER_SCREEN_MS = 1500;
+  const GLIDE_PER_SCREEN_MS = 1000; // the camera sets its own, slower pace
+  const FADE = 0.09; // story units for words to come or go
   const SONG_CHANGES_AT = 0.45; // just before the doors swing
   const walk = $('walk');
   const stage = $('stage');
@@ -29,9 +30,9 @@
     $('chapters').innerHTML = C.doors.map((d) => {
       const pic = d.behind[0].poster || d.behind[0].src;
       const when = d.done || root.Details.when(d);
-      return `<div class="say knock"><p class="live rise">${ink(d.knock)}</p><h2 class="live ink">${ink(d.khushi)}</h2><p class="tease live rise" style="--wait:.7s">${ink(d.tease)}</p></div>
+      return `<div class="say knock"><p class="live rise">${ink(d.knock)}</p><h2 class="live ink">${ink(d.khushi)}</h2><p class="tease live rise" style="--wait:.45s">${ink(d.tease)}</p></div>
         <article class="say inside" style="--pic:url('${esc(pic)}')">
-          <p class="hindi live rise" lang="hi">${ink(d.hindi)}</p><h3 class="live ink">${ink(d.name)}</h3><p class="line live rise" style="--wait:.5s">${ink(d.line)}</p><p class="when live rise" style="--wait:1s">${ink(when)}</p>
+          <p class="hindi live rise" lang="hi">${ink(d.hindi)}</p><h3 class="live ink">${ink(d.name)}</h3><p class="line live rise" style="--wait:.35s">${ink(d.line)}</p><p class="when live rise" style="--wait:.7s">${ink(when)}</p>
         </article>`;
     }).join('');
   }
@@ -44,10 +45,7 @@
     document.querySelectorAll('.walk .live').forEach((el) => root.Live.play(el, true));
     const mark = () => root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]);
     if (document.fonts) document.fonts.load('200px "Imperial Script"').then(mark, mark); else mark();
-    const b = $('enter');
-    b.disabled = false;
-    b.textContent = C.opening.button;
-    b.addEventListener('click', () => { root.Sound.start(); $('chapters').scrollIntoView(); });
+    $('cue').textContent = C.opening.cue;
   }
 
   /* ── Fading the words in and out ───────────────────────── */
@@ -65,16 +63,16 @@
     const during = (v, a, b, ease) => Math.min(P.span(v, a, a + ease), 1 - P.span(v, b - ease, b));
     return (s, scroll) => {
       set($('opening'), s.place === 'outside' ? 1 - P.span(scroll, 0.08, 0.3) : 0);
-      set($('beat'), s.place === 'outside' ? during(scroll, 0.4, 1.28, 0.16) : 0);
+      set($('beat'), s.place === 'outside' ? during(scroll, ...P.WORDS.beat, FADE) : 0);
       C.doors.forEach((d, k) => {
         const here = s.place === 'door' && s.k === k;
         const hold = d.behind.length > 1 ? 0.6 : 0;
-        set(knocks[k], here ? during(s.local, k ? 0.02 : 0.1, 0.9, 0.14) : 0);
-        set(insides[k], here ? during(s.local, 1.42, 2.3 + hold, 0.18) : 0);
+        set(knocks[k], here ? during(s.local, ...P.WORDS.knock, FADE) : 0);
+        set(insides[k], here ? during(s.local, P.WORDS.inside[0], P.WORDS.inside[1] + hold, FADE) : 0);
       });
       const t = s.place === 'corridor' ? s.t : 0;
       set($('hallFirst'), t ? during(t, 0.04, 0.55, 0.08) : 0);
-      set($('hallLast'), t ? P.span(t, 0.72, 0.86) : 0);
+      set($('hallLast'), t ? P.span(t, 0.72, 0.77) : 0);
       const sun = s.place === 'outside' ? Math.sin(P.span(scroll, P.OPEN_LEN - 0.55, P.OPEN_LEN) * Math.PI) * 0.55 : 0;
       set($('veil'), Math.max(sun, s.light || 0));
     };
@@ -100,9 +98,28 @@
     };
   }
 
+  /** The walk's height. While the camera is still finishing the last rooms, the end waits for it. */
+  function longWalk(plan) {
+    const ROOM = 1.5;
+    let height = 0;
+    const set = (v) => { height = v; walk.style.setProperty('--screens', v); };
+    set(plan.screens + 1);
+    return (scrolled, page) => {
+      const behind = Math.min(scrolled, plan.screens) - page > 0.3;
+      const least = scrolled + 1; // never pull the page from under the guest
+      if (behind) {
+        const want = scrolled > plan.screens - ROOM ? least + ROOM : 0;
+        if (want > height + 0.25) set(want);
+        return;
+      }
+      const want = Math.min(height, Math.max(plan.screens + 1, least)); // arrived: only ever shrinks, so the way out is open
+      if (want < height) set(want);
+    };
+  }
+
   function startWalk(scene) {
     const { plan } = scene;
-    walk.style.setProperty('--screens', plan.total + 1);
+    const screens = longWalk(plan);
     const stops = P.stops(plan);
     const top = () => walk.getBoundingClientRect().top + root.scrollY;
     const glide = glider((screens) => top() + screens * stage.clientHeight);
@@ -112,10 +129,12 @@
     let doorSounded = -1;
     let entered = false;
     let label = '';
+    let scrolled = 0;
 
-    function nextButton(scroll) {
-      const i = stops.findIndex((x) => x > scroll + 0.12);
-      const show = scroll > 0.45 && i >= 0;
+    function nextButton(s) {
+      const inside = s.place === 'door' && s.local > P.WORDS.inside[0] ? s.k : -1;
+      const i = inside >= 0 ? inside + 1 : stops.findIndex((x) => x > s.page + 0.12);
+      const show = s.story > 0.45 && i >= 0;
       $('nextBox').hidden = !show;
       const text = !show ? '' : (i < C.doors.length ? `Next: ${C.doors[i].name}` : 'The last khushi');
       if (text !== label) { label = text; next.textContent = text; }
@@ -132,11 +151,13 @@
       last = now;
       const box = walk.getBoundingClientRect();
       if (box.bottom > 0 && !document.hidden) {
-        const scroll = -box.top / stage.clientHeight;
-        const s = scene.frame(Math.max(0, scroll), dt, now / 1000);
-        setWords(s, Math.max(0, scroll));
-        nextButton(scroll);
+        scrolled = Math.max(0, -box.top / stage.clientHeight);
+        const s = scene.frame(scrolled, dt, now / 1000);
+        screens(scrolled, s.page);
+        setWords(s, s.story);
+        nextButton(s);
         sounds(s);
+        if (!entered && scrolled > 0.04) { entered = true; scene.toss(0, 0); }
         document.body.classList.toggle('in-walk', box.bottom > stage.clientHeight * 0.5);
       } else {
         scene.sleep();
@@ -145,7 +166,15 @@
       }
       requestAnimationFrame(tick);
     }
-    next.addEventListener('click', (e) => { if (next.dataset.to) glide(Number(next.dataset.to), e.timeStamp || performance.now()); });
+    let heading = -1; // where the last press of Next was going
+    next.addEventListener('click', (e) => {
+      if (!next.dataset.to) return;
+      const to = Number(next.dataset.to);
+      const again = to === heading;
+      heading = to;
+      if (again || scrolled > to - 0.05) scene.hurry(to); // already on the way: a second press hurries
+      if (scrolled < to - 0.05) glide(to, e.timeStamp || performance.now());
+    });
     const aim = (e) => {
       const r = stage.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
@@ -153,15 +182,8 @@
     stage.addEventListener('pointermove', (e) => { scene.lookAt(...aim(e)); }, { passive: true });
     stage.addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const [x, y] = aim(e); scene.toss(x, -y); });
 
-    const b = $('enter');
-    const open = () => { b.disabled = false; b.textContent = C.opening.button; };
-    Promise.race([scene.ready, new Promise((r) => { setTimeout(r, LOAD_PATIENCE_MS); })]).then(open);
-    b.addEventListener('click', (e) => {
-      root.Sound.start();
-      if (!entered) { entered = true; scene.toss(0, 0); }
-      glide(stops[0], e.timeStamp || performance.now());
-    });
-    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), () => root.Sound.available && !root.Sound.on, scene.prepare); };
+    Promise.race([scene.ready, new Promise((r) => { setTimeout(r, LOAD_PATIENCE_MS); })]).then(() => { $('cue').textContent = C.opening.cue; });
+    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), scene.prepare); };
     if (document.fonts && document.fonts.load) Promise.all(['200px "Imperial Script"', '40px "Rozha One"'].map((f) => document.fonts.load(f))).catch(() => { /* a fallback script is used */ }).then(curtainUp);
     else curtainUp();
     requestAnimationFrame(tick);
@@ -169,11 +191,12 @@
 
   function musicButton() {
     const b = $('music');
-    root.Sound.setup(C.songs, (on) => { b.textContent = `Music: ${on ? 'on' : 'off'}`; b.setAttribute('aria-pressed', on); });
+    const say = (text, calling) => { b.textContent = text; b.classList.toggle('calling', calling); };
+    root.Sound.setup(C.songs, (on) => { say(`Music: ${on ? 'on' : 'off'}`, false); b.setAttribute('aria-pressed', on); });
     b.hidden = !root.Sound.available;
     const touches = ['touchend', 'click', 'keydown'];
     const settle = () => touches.forEach((t) => document.removeEventListener(t, tryAgain, true));
-    const begin = () => root.Sound.start().then((playing) => { if (playing) settle(); });
+    const begin = () => root.Sound.start().then((playing) => { if (playing) settle(); else say('Play music', true); });
     /* The song is on by default. If the browser refuses, the guest's next touch starts it. */
     function tryAgain(e) { if (!b.contains(e.target)) begin(); }
     b.addEventListener('click', () => { settle(); if (root.Sound.on) root.Sound.stop(); else root.Sound.start(); });
