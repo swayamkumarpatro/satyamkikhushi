@@ -1,4 +1,5 @@
-/* The songs, plus a few small sounds made in the browser. Silent until the guest taps.
+/* The songs, plus a few small sounds made in the browser. Browsers keep a page silent until
+   the guest touches it, so start() may be refused and can simply be called again.
    One song plays at a time: the old one fades out before the next fades in, which also
    behaves on iPhones, where a page can't change the volume. */
 (function (root) {
@@ -10,6 +11,8 @@
   let current = MAIN;
   let ctx = null;
   let wanted = false;
+  let playing = false;
+  let attempt = 0; // one tap can ask several times: only the latest answer counts
   let fader = 0;
   let onChange = () => {};
 
@@ -25,17 +28,20 @@
     };
     fader = requestAnimationFrame(tick);
   }
-  const refused = () => { wanted = false; onChange(false); return false; };
+  const refused = () => { wanted = false; playing = false; onChange(false); return false; };
   function play(name) {
     const track = tracks[name];
     if (!track) return Promise.resolve(false);
+    attempt += 1;
+    const mine = attempt;
     track.volume = 0.02;
     return track.play().then(() => {
       if (!wanted || current !== name) { track.pause(); return false; }
       fade(track, LEVEL);
+      playing = true;
       onChange(true);
       return true;
-    }).catch(() => (current === name ? refused() : false));
+    }).catch(() => (current === name && mine === attempt ? refused() : false));
   }
   /** Phones only let a song start later if it was first started by a tap. */
   function unlockOthers() {
@@ -67,7 +73,7 @@
       tracks = Object.fromEntries(Object.entries(songs || {}).map(([name, src]) => {
         const el = new Audio(src);
         el.loop = true;
-        el.preload = 'none';
+        el.preload = name === MAIN ? 'auto' : 'none'; // the first song is ready for the first touch
         return [name, el];
       }));
       document.addEventListener('visibilitychange', () => {
@@ -78,10 +84,10 @@
       });
     },
     get available() { return Object.keys(tracks).length > 0; },
-    get on() { return wanted; },
+    get on() { return playing; },
     get song() { return current; },
     start() {
-      if (wanted) return Promise.resolve(true);
+      if (playing) return Promise.resolve(true);
       wanted = true;
       audio();
       unlockOthers();
@@ -89,6 +95,7 @@
     },
     stop() {
       wanted = false;
+      playing = false;
       onChange(false);
       const track = tracks[current];
       if (track) fade(track, 0, () => track.pause());

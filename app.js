@@ -161,7 +161,7 @@
       if (!entered) { entered = true; scene.toss(0, 0); }
       glide(stops[0], e.timeStamp || performance.now());
     });
-    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro')); };
+    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), () => root.Sound.available && !root.Sound.on); };
     if (document.fonts && document.fonts.load) Promise.all(['200px "Imperial Script"', '40px "Rozha One"'].map((f) => document.fonts.load(f))).catch(() => { /* a fallback script is used */ }).then(curtainUp);
     else curtainUp();
     requestAnimationFrame(tick);
@@ -171,7 +171,15 @@
     const b = $('music');
     root.Sound.setup(C.songs, (on) => { b.textContent = `Music: ${on ? 'on' : 'off'}`; b.setAttribute('aria-pressed', on); });
     b.hidden = !root.Sound.available;
-    b.addEventListener('click', () => { if (root.Sound.on) root.Sound.stop(); else root.Sound.start(); });
+    const touches = ['touchend', 'click', 'keydown'];
+    const settle = () => touches.forEach((t) => document.removeEventListener(t, tryAgain, true));
+    const begin = () => root.Sound.start().then((playing) => { if (playing) settle(); });
+    /* The song is on by default. If the browser refuses, the guest's next touch starts it. */
+    function tryAgain(e) { if (!b.contains(e.target)) begin(); }
+    b.addEventListener('click', () => { settle(); if (root.Sound.on) root.Sound.stop(); else root.Sound.start(); });
+    if (!root.Sound.available) return;
+    touches.forEach((t) => document.addEventListener(t, tryAgain, true));
+    begin();
   }
 
   words();

@@ -180,4 +180,7 @@ form :focus-visible{outline-color:var(--rani)}
 [data-mode=flat] .knock{background:url(img/flower-wall.webp) center/560px;padding:80px 20px}[data-mode=flat] .knock::before{background:#2a0f4ec4}
 [data-mode=flat] .inside{min-height:88svh;display:flex;flex-direction:column;justify-content:flex-end;background:var(--pic) center/cover;padding-bottom:48px}
 [data-mode=flat] .hallway{background:url(img/corridor.webp) 50% 60%/cover;padding:46svh 20px 48px}[data-mode=flat] .arrival{display:grid;padding-block:70px}
+.ask{position:absolute;inset:auto 0 clamp(70px,13vh,130px);text-align:center;font:400 24px var(--bold);letter-spacing:.02em;color:#f6e3b4;opacity:0;pointer-events:none;transition:opacity .7s ease}
+.asking .ask{opacity:1;animation:ask 2.2s ease-in-out .7s infinite}
+@keyframes ask{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.live .w{--w:116%!important}.live .ink{translate:none!important}}
