@@ -6,12 +6,6 @@
   const PETALS = 130;
   const DUST = 160;
   const MAX_DPR = 1.75;
-  const EASE = 5.5; // how quickly the camera catches up with the scroll
-  const LEAP = 4; // screens in one frame: a link was followed, so go straight there
-  const PATIENT = 5; // this many screens ahead, a guest is clearly in a hurry
-  const HASTE = 0.4; // extra walking pace for every screen beyond that
-  const HASTE_MOST = 3;
-  const HURRY = 4; // pace after pressing "Next" a second time
 
   /* Light through the day: [sky top, sky near the horizon, tint on the stone] */
   const HOURS = [
@@ -184,11 +178,6 @@
     let names = null;
     const look = { x: 0, y: 0, tx: 0, ty: 0 };
     let shown = 0; // where the camera is in the story
-    let page = null; // the same, in screens scrolled
-    let asked = 0; // where the guest has scrolled to
-    let furthest = 0; // words already read don't slow the walk again
-    let pace = 1;
-    let hurryTo = -1;
     let width = 0; let height = 0;
 
     /* The opening, played by prologue.js: the crest, then the names, in gold. */
@@ -319,26 +308,10 @@
       sky.visible = s.place !== 'corridor';
     }
 
-    /** Follow the scroll smoothly, but never faster than the words can be read. */
-    function follow(scroll, dt) {
-      const to = Math.min(scroll, plan.screens);
-      if (page === null || Math.abs(to - asked) > LEAP) { page = to; furthest = 0; }
-      asked = to;
-      const behind = to - page;
-      const step = behind * (1 - Math.exp(-dt * EASE));
-      if (page >= hurryTo) hurryTo = -1;
-      const haste = Math.min(HASTE_MOST, 1 + Math.max(0, scroll - page - PATIENT) * HASTE);
-      const limit = P.pace(plan, page, haste) * (hurryTo > 0 ? HURRY : 1);
-      pace += (limit - pace) * (1 - Math.exp(-dt * 8));
-      page += step > 0 && page >= furthest - 0.01 ? Math.min(step, pace * dt) : step;
-      furthest = Math.max(furthest, page);
-      shown = P.toStory(plan, page);
-    }
-
-    /** @param {number} scroll in screen heights @returns the state being shown, for the words on top */
-    function frame(scroll, dt, time) {
+    /** @param {number} story where the guest is on the walk @returns the state being shown, for the words on top */
+    function frame(story, dt, time) {
       resize();
-      follow(scroll, dt);
+      shown = story;
       const s = P.state(plan, shown);
       look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 3));
       look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 3));
@@ -360,14 +333,12 @@
       drift.update(camera.position, dt, time, s.place === 'door' && s.local > 1.4 && s.dissolve === 0 ? 0.08 : (s.place === 'outside' ? P.span(shown, 0.9, 1.5) * 0.4 : 0.4));
       renderer.render(scene, camera);
       warm();
-      return { ...s, story: shown, page };
+      return s;
     }
 
     return {
       plan, frame,
       ready: Promise.all([...front.jobs, ...rooms[0].jobs]).then((all) => all.every(Boolean)),
-      jump() { page = null; },
-      hurry(to) { hurryTo = to; },
       act,
       /** Call once the wedding lettering has loaded, before the opening plays. */
       relabel() { lettersReady = true; if (width) gildCrest(); },

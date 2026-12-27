@@ -3,12 +3,16 @@
   'use strict';
   const C = root.INVITE;
   const P = root.WalkPath;
+  const Steps = root.WalkSteps;
   const L = root.InviteLib;
   const esc = L.escapeHtml;
   const $ = (id) => document.getElementById(id);
   const calm = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LOAD_PATIENCE_MS = 9000;
-  const GLIDE_PER_SCREEN_MS = 1000; // the camera sets its own, slower pace
+  const SWIPE_PX = 24; // less than this is a trembling finger, not a swipe
+  const SETTLE_MS = 160; // after this long without scrolling, the page is put back in step with the walk
+  const SPARE = 9; // screens of room below the walk, so that no swipe is strong enough to run past a door
+  const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
   const FADE = 0.09; // story units for words to come or go
   const SONG_CHANGES_AT = 0.45; // just before the doors swing
   const walk = $('walk');
@@ -61,9 +65,9 @@
       (el.lives || (el.lives = [...el.querySelectorAll('.live')])).forEach((w) => root.Live.play(w, o > 0.12));
     };
     const during = (v, a, b, ease) => Math.min(P.span(v, a, a + ease), 1 - P.span(v, b - ease, b));
-    return (s, scroll) => {
-      set($('opening'), s.place === 'outside' ? 1 - P.span(scroll, 0.08, 0.3) : 0);
-      set($('beat'), s.place === 'outside' ? during(scroll, ...P.WORDS.beat, FADE) : 0);
+    return (s, story) => {
+      set($('opening'), s.place === 'outside' ? 1 - P.span(story, 0.08, 0.3) : 0);
+      set($('beat'), s.place === 'outside' ? during(story, ...P.WORDS.beat, FADE) : 0);
       C.doors.forEach((d, k) => {
         const here = s.place === 'door' && s.k === k;
         const hold = d.behind.length > 1 ? 0.6 : 0;
@@ -73,72 +77,79 @@
       const t = s.place === 'corridor' ? s.t : 0;
       set($('hallFirst'), t ? during(t, 0.04, 0.55, 0.08) : 0);
       set($('hallLast'), t ? P.span(t, 0.72, 0.77) : 0);
-      const sun = s.place === 'outside' ? Math.sin(P.span(scroll, P.OPEN_LEN - 0.55, P.OPEN_LEN) * Math.PI) * 0.55 : 0;
+      const sun = s.place === 'outside' ? Math.sin(P.span(story, P.OPEN_LEN - 0.55, P.OPEN_LEN) * Math.PI) * 0.55 : 0;
       set($('veil'), Math.max(sun, s.light || 0));
     };
   }
 
-  /* ── "Next door": glide there; any touch, key or wheel takes over ── */
-  function glider(toY) {
-    let raf = 0;
-    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
-    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => root.addEventListener(e, stop, { passive: true }));
-    return (screens, now) => {
-      stop();
-      const from = root.scrollY;
-      const to = toY(screens);
-      const ms = Math.max(1200, (Math.abs(to - from) / stage.clientHeight) * GLIDE_PER_SCREEN_MS);
-      const t0 = now;
-      const step = (t) => {
-        const k = P.clamp((t - t0) / ms);
-        root.scrollTo(0, from + (to - from) * (k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2));
-        raf = k < 1 ? requestAnimationFrame(step) : 0;
-      };
-      raf = requestAnimationFrame(step);
-    };
-  }
-
-  /** The walk's height. While the camera is still finishing the last rooms, the end waits for it. */
-  function longWalk(plan) {
-    const ROOM = 1.5;
+  /* ── One swipe, one door ───────────────────────────────────
+     The stage is pinned while the guest is on the walk, so the page may be moved underneath it
+     unseen: once a swipe has died down, the page is put back level with the stop being walked to.
+     However strong a swipe is, the next one always starts from there. */
+  function footsteps(walker) {
+    const swipes = Steps.swipes();
+    let touching = false;
+    let awake = false; // the guest has touched something, so scrolling is theirs and not the browser restoring a page
     let height = 0;
-    const set = (v) => { height = v; walk.style.setProperty('--screens', v); };
-    set(plan.screens + 1);
-    return (scrolled, page) => {
-      const behind = Math.min(scrolled, plan.screens) - page > 0.3;
-      const least = scrolled + 1; // never pull the page from under the guest
-      if (behind) {
-        const want = scrolled > plan.screens - ROOM ? least + ROOM : 0;
-        if (want > height + 0.25) set(want);
+    let inside = true;
+    const setHeight = (v) => { if (v !== height) { height = v; walk.style.setProperty('--screens', v); } };
+    setHeight(walker.last + 1);
+    const wake = () => { awake = true; };
+    ['wheel', 'keydown', 'pointerdown'].forEach((e) => root.addEventListener(e, wake, { passive: true }));
+    root.addEventListener('touchstart', () => { wake(); touching = true; swipes.begin(); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach((e) => root.addEventListener(e, (t) => { touching = t.touches.length > 0; }, { passive: true }));
+    root.addEventListener('keydown', (e) => { if (!e.repeat && SCROLL_KEYS.includes(e.key)) swipes.begin(); });
+    let resizedAt = -1e9;
+    root.addEventListener('resize', () => { resizedAt = performance.now(); });
+
+    /** Puts the page level with the stop being walked to. */
+    function settle(box, screen, now) {
+      root.scrollTo({ top: root.scrollY + box.top + walker.target * screen, behavior: 'instant' });
+      swipes.placed(walker.target, now);
+    }
+    /** Call every frame, before the walk moves. */
+    return (now) => {
+      const box = walk.getBoundingClientRect();
+      const screen = stage.getBoundingClientRect().height;
+      const at = Math.max(0, -box.top / screen);
+      if (box.bottom < screen - 1) { // the page below has begun
+        if (!walker.done) walker.jump(walker.last);
+        inside = false;
+        swipes.placed(at, now, true);
         return;
       }
-      const want = Math.min(height, Math.max(plan.screens + 1, least)); // arrived: only ever shrinks, so the way out is open
-      if (want < height) set(want);
+      if (!inside) { inside = true; swipes.placed(at, now, true); }
+      if (!awake && at > 0.02) { walker.jump(Math.round(at)); swipes.placed(at, now); awake = true; }
+      if (now - resizedAt < SETTLE_MS * 2) { settle(box, screen, now); return; }
+      const opening = document.body.classList.contains('intro'); // a swipe only hurries the opening along
+      const way = swipes.moved(now, at, touching, SWIPE_PX / screen);
+      if (way > 0 && !opening) walker.forward();
+      if (way < 0) walker.back(walker.target - 1);
+      if (swipes.way < 0 && at < walker.target - 1) walker.back(Math.ceil(at)); // a long way back is fine in one go
+      const quiet = !touching && swipes.quietFor(now) > SETTLE_MS;
+      if (quiet && Math.abs(at - walker.target) * screen > 2) settle(box, screen, now);
+      if (walker.done) setHeight(Math.max(walker.last, quiet ? 0 : at) + 1); // the way out is open
+      else if (awake) setHeight(walker.last + 1 + SPARE);
     };
   }
 
   function startWalk(scene) {
-    const { plan } = scene;
-    const screens = longWalk(plan);
-    const stops = P.stops(plan);
-    const top = () => walk.getBoundingClientRect().top + root.scrollY;
-    const glide = glider((screens) => top() + screens * stage.clientHeight);
+    const walker = Steps.walker(scene.plan);
+    const step = footsteps(walker);
     const setWords = fader();
     const next = $('next');
     let last = performance.now();
     let doorSounded = -1;
     let entered = false;
     let label = '';
-    let scrolled = 0;
 
-    function nextButton(s) {
-      const inside = s.place === 'door' && s.local > P.WORDS.inside[0] ? s.k : -1;
-      const i = inside >= 0 ? inside + 1 : stops.findIndex((x) => x > s.page + 0.12);
-      const show = s.story > 0.45 && i >= 0;
+    function nextButton() {
+      const onTheWay = walker.shown < scene.plan.stops[walker.target] && !walker.resting();
+      const i = walker.target + (onTheWay ? 0 : 1);
+      const show = walker.shown > 0.45 && i <= walker.last;
       $('nextBox').hidden = !show;
-      const text = !show ? '' : (i < C.doors.length ? `Next: ${C.doors[i].name}` : 'The last khushi');
+      const text = !show ? '' : (i < walker.last ? `Next: ${C.doors[i - 1].name}` : 'The last khushi');
       if (text !== label) { label = text; next.textContent = text; }
-      next.dataset.to = i >= 0 ? stops[i] : '';
     }
     function sounds(s) {
       if (s.place !== 'door') { root.Sound.scene(''); return; }
@@ -149,15 +160,15 @@
     function tick(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (!document.hidden) step(now);
       const box = walk.getBoundingClientRect();
       if (box.bottom > 0 && !document.hidden) {
-        scrolled = Math.max(0, -box.top / stage.clientHeight);
-        const s = scene.frame(scrolled, dt, now / 1000);
-        screens(scrolled, s.page);
-        setWords(s, s.story);
-        nextButton(s);
+        const story = walker.walk(dt);
+        const s = scene.frame(story, dt, now / 1000);
+        setWords(s, story);
+        nextButton();
         sounds(s);
-        if (!entered && scrolled > 0.04) { entered = true; scene.toss(0, 0); }
+        if (!entered && walker.target > 0) { entered = true; scene.toss(0, 0); }
         document.body.classList.toggle('in-walk', box.bottom > stage.clientHeight * 0.5);
       } else {
         scene.sleep();
@@ -166,15 +177,8 @@
       }
       requestAnimationFrame(tick);
     }
-    let heading = -1; // where the last press of Next was going
-    next.addEventListener('click', (e) => {
-      if (!next.dataset.to) return;
-      const to = Number(next.dataset.to);
-      const again = to === heading;
-      heading = to;
-      if (again || scrolled > to - 0.05) scene.hurry(to); // already on the way: a second press hurries
-      if (scrolled < to - 0.05) glide(to, e.timeStamp || performance.now());
-    });
+    next.addEventListener('click', () => walker.forward(true));
+    $('tag').addEventListener('click', () => walker.jump(0));
     const aim = (e) => {
       const r = stage.getBoundingClientRect();
       return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
