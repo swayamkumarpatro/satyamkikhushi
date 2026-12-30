@@ -7,8 +7,8 @@
   const esc = L.escapeHtml;
   const $ = (id) => document.getElementById(id);
   const DRAFT = 'haveli-rsvp-draft';
-  const FIELDS = ['name', 'count', 'note'];
-  const AT = { name: 'r-name', coming: 'r-yes', count: 'r-count', events: 'r-events' };
+  const FIELDS = ['name', 'note'];
+  const AT = { name: 'r-name', coming: 'r-yes', events: 'r-events' };
   const couple = `${C.groom} & ${C.bride}`;
   const events = C.doors.filter((d) => !d.done);
   const store = {
@@ -21,13 +21,11 @@
     coming: ($('form').querySelector('[name=coming]:checked') || {}).value || '',
     events: [...$('r-events').querySelectorAll(':checked')].map((i) => i.value),
   });
-  const guests = (d) => Math.min(L.MAX_GUESTS, Math.max(1, parseInt(d.count, 10) || 1));
-  const partyFor = (n) => C.rsvp.parties.find((p) => n <= p.upTo) || C.rsvp.parties[C.rsvp.parties.length - 1];
 
   function showErrors(e, focus) {
     Object.keys(AT).forEach((k) => {
       $(`e-${k}`).textContent = e[k] || '';
-      if (k === 'name' || k === 'count') $(AT[k]).setAttribute('aria-invalid', !!e[k]);
+      if (k === 'name') $(AT[k]).setAttribute('aria-invalid', !!e[k]);
     });
     const bad = Object.keys(AT).find((k) => e[k]);
     if (!focus || !bad) return;
@@ -57,11 +55,6 @@
       $('r-note').dispatchEvent(new Event('input', { bubbles: true }));
     });
   }
-  function lamps(n) {
-    const row = $('r-lamps');
-    while (row.children.length > n) row.lastChild.remove();
-    while (row.children.length < n) row.append(document.createElement('i'));
-  }
   /** The M & S, cut into gold wax. */
   function wax() {
     const canvas = $('passMark');
@@ -75,18 +68,14 @@
 
   /* ── The pass, kept in step with the answers ───────────── */
   function fillPass(d) {
-    const n = guests(d);
     const no = d.coming === 'no';
-    const party = partyFor(n);
     const names = events.filter((e) => d.events.includes(e.id)).map((e) => e.name);
-    lamps(n);
-    $('r-party').textContent = party.line;
     $('yesOnly').hidden = no;
     $('pass').classList.toggle('away', no);
-    $('passKind').textContent = no ? C.rsvp.awayTitle : party.title;
+    $('passKind').textContent = no ? C.rsvp.awayTitle : C.rsvp.yesTitle;
     $('passName').textContent = d.name.trim() || 'Aapka naam';
     $('passName').classList.toggle('blank', !d.name.trim());
-    $('passCount').textContent = no ? C.rsvp.awayLine : `${n} ${n === 1 ? 'guest' : 'guests'}`;
+    $('passLine').textContent = no ? C.rsvp.awayLine : C.rsvp.yesLine;
     $('passDoors').textContent = no ? '' : names.join(', ');
     $('passNote').textContent = d.note.trim() ? `“${d.note.trim()}”` : '';
   }
@@ -139,9 +128,6 @@
     };
     $('form').addEventListener('input', edited);
     $('r-yes').addEventListener('change', () => root.Live.toss());
-    const bump = (by) => { $('r-count').value = Math.min(L.MAX_GUESTS, Math.max(1, guests(read()) + by)); edited(); };
-    $('less').addEventListener('click', () => bump(-1));
-    $('more').addEventListener('click', () => bump(1));
     $('form').addEventListener('submit', (e) => {
       e.preventDefault();
       tried = true;

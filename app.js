@@ -30,6 +30,7 @@
       root.Live.dress($(id).querySelector('p'), 'rise', w.text);
     });
     $('hallLast').querySelector('h2').classList.add('dark-ink');
+    Object.assign($('hallPic'), C.corridor.last.photo);
     const ink = root.Live.words;
     $('chapters').innerHTML = C.doors.map((d) => {
       const pic = d.behind[0].poster || d.behind[0].src;
@@ -49,7 +50,7 @@
     document.querySelectorAll('.walk .live').forEach((el) => root.Live.play(el, true));
     const mark = () => root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]);
     if (document.fonts) document.fonts.load('200px "Imperial Script"').then(mark, mark); else mark();
-    $('cue').textContent = C.opening.cue;
+    $('cue').textContent = C.opening.cueStill;
   }
 
   /* ── Fading the words in and out ───────────────────────── */
@@ -92,6 +93,10 @@
     let awake = false; // the guest has touched something, so scrolling is theirs and not the browser restoring a page
     let height = 0;
     let inside = true;
+    let holding = false; // while true, a finger on the stage moves the walk and not the page
+    let finger = null;
+    const hold = (v) => { if (v !== holding) { holding = v; stage.style.touchAction = v ? 'pinch-zoom' : ''; } };
+    const opening = () => document.body.classList.contains('intro'); // a swipe only hurries the opening along
     const setHeight = (v) => { if (v !== height) { height = v; walk.style.setProperty('--screens', v); } };
     setHeight(walker.last + 1);
     const wake = () => { awake = true; };
@@ -99,6 +104,16 @@
     root.addEventListener('touchstart', () => { wake(); touching = true; swipes.begin(); }, { passive: true });
     ['touchend', 'touchcancel'].forEach((e) => root.addEventListener(e, (t) => { touching = t.touches.length > 0; }, { passive: true }));
     root.addEventListener('keydown', (e) => { if (!e.repeat && SCROLL_KEYS.includes(e.key)) swipes.begin(); });
+    /* On a touch screen the walk reads the finger itself. A browser doesn't count scrolling as touching
+       the page, but it does count this, so the music can start with the very first swipe. */
+    stage.addEventListener('pointerdown', (e) => { finger = holding && e.isPrimary && e.pointerType !== 'mouse' ? { id: e.pointerId, y: e.clientY } : null; });
+    stage.addEventListener('pointermove', (e) => {
+      const way = finger && e.pointerId === finger.id ? finger.y - e.clientY : 0;
+      if (Math.abs(way) < SWIPE_PX) return;
+      finger = null; // one swipe, one step
+      if (way < 0) walker.back(walker.target - 1);
+      else if (!opening()) walker.forward();
+    });
     let resizedAt = -1e9;
     root.addEventListener('resize', () => { resizedAt = performance.now(); });
 
@@ -115,15 +130,16 @@
       if (box.bottom < screen - 1) { // the page below has begun
         if (!walker.done) walker.jump(walker.last);
         inside = false;
+        hold(false);
         swipes.placed(at, now, true);
         return;
       }
       if (!inside) { inside = true; swipes.placed(at, now, true); }
       if (!awake && at > 0.02) { walker.jump(Math.round(at)); swipes.placed(at, now); awake = true; }
       if (now - resizedAt < SETTLE_MS * 2) { settle(box, screen, now); return; }
-      const opening = document.body.classList.contains('intro'); // a swipe only hurries the opening along
+      hold(!walker.done);
       const way = swipes.moved(now, at, touching, SWIPE_PX / screen);
-      if (way > 0 && !opening) walker.forward();
+      if (way > 0 && !opening()) walker.forward();
       if (way < 0) walker.back(walker.target - 1);
       if (swipes.way < 0 && at < walker.target - 1) walker.back(Math.ceil(at)); // a long way back is fine in one go
       const quiet = !touching && swipes.quietFor(now) > SETTLE_MS;
@@ -184,7 +200,7 @@
       return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
     };
     stage.addEventListener('pointermove', (e) => { scene.lookAt(...aim(e)); }, { passive: true });
-    stage.addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const [x, y] = aim(e); scene.toss(x, -y); });
+    stage.addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const [x, y] = aim(e); scene.toss(x, -y); if (walker.target === 0 && !document.body.classList.contains('intro')) walker.forward(true); });
 
     Promise.race([scene.ready, new Promise((r) => { setTimeout(r, LOAD_PATIENCE_MS); })]).then(() => { $('cue').textContent = C.opening.cue; });
     const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), scene.prepare); };
@@ -198,7 +214,7 @@
     const say = (text, calling) => { b.textContent = text; b.classList.toggle('calling', calling); };
     root.Sound.setup(C.songs, (on) => { say(`Music: ${on ? 'on' : 'off'}`, false); b.setAttribute('aria-pressed', on); });
     b.hidden = !root.Sound.available;
-    const touches = ['touchend', 'click', 'keydown'];
+    const touches = ['pointerup', 'touchend', 'click', 'keydown'];
     const settle = () => touches.forEach((t) => document.removeEventListener(t, tryAgain, true));
     const begin = () => root.Sound.start().then((playing) => { if (playing) settle(); else say('Play music', true); });
     /* The song is on by default. If the browser refuses, the guest's next touch starts it. */

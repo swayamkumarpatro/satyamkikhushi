@@ -10,7 +10,7 @@ window.INVITE = {
   groomParents: 'Eldest son of Smt. K. Sangita Patro & Sri K. Manoj Kumar Patro',
   brideFull: 'Sushree Rani (Khusi)',
   brideParents: 'Eldest daughter of Smt. Jhuna Kumari Patro & Sri J. Lalit Kumar Patro of Balliguda',
-  hashtag: '#SatyamkiKhushi',
+  hashtag: '#SatyamkiKhusi',
   crestRim: 'MANAS ✦ SUSHREE RANI ✦ 26 JANUARY 2027 ✦ ', // runs round the gold crest
   city: 'Berhampur',
   dateLine: 'Tuesday, 26 January 2027',
@@ -28,12 +28,17 @@ window.INVITE = {
   opening: {
     line: 'Sab khushi dhoondte hain. Satyam ko mil gayi.',
     meaning: 'Everyone looks for happiness. Satyam found his.',
-    cue: 'Scroll to open the haveli',
+    cue: 'Tap or scroll to open the haveli', // either works; on an iPhone only a tap may start the music
+    cueStill: 'Scroll to open the haveli',    // for guests who have turned animation off
   },
 
   /* The formal invitation, worded as on the printed card. */
   letter: {
     blessings: ['ॐ श्री गणेशाय नमः', 'Aum Sri Sairam'],
+    portraits: [
+      { src: 'photos/groom.webp', alt: 'Manas, laughing' },
+      { src: 'photos/bride.webp', alt: 'Sushree Rani in a red saree and gold jewellery' },
+    ],
     photo: { src: 'img/ganesha.webp', alt: 'A garlanded idol of Lord Ganesha' },
     ask: 'You are cordially invited to the wedding ceremony of our grandson',
     weds: 'weds',
@@ -82,7 +87,7 @@ window.INVITE = {
       behind: [{ src: 'img/diyas-tray.webp', focus: [0.45, 0.5], alt: 'A brass tray of lit diyas and flower petals' }],
       powder: '#f6dca0',
       prints: [
-        { src: 'photos/rings.webp', alt: 'Two gold rings resting in Khusi’s hennaed palm' },
+        { src: 'photos/namaste.webp', alt: 'Satyam and Khusi greeting everyone with folded hands' },
         { src: 'photos/together.webp', alt: 'Khusi and Satyam standing hand in hand' },
       ],
       explain: 'The groom and his procession are received with lamps, flowers and blessings.',
@@ -99,7 +104,7 @@ window.INVITE = {
       powder: '#cdb2ee',
       prints: [
         { src: 'photos/throne.webp', alt: 'Khusi seated on a white and silver sofa, Satyam standing beside her' },
-        { src: 'photos/lean.webp', alt: 'Khusi and Satyam sitting close together' },
+        { src: 'photos/sparklers.webp', alt: 'Satyam and Khusi, hands raised together, laughing between showers of sparks' },
       ],
       explain: 'Lunch is served from 12:30 PM onwards. Come hungry, stay for the photos.',
       onwards: true,
@@ -109,10 +114,7 @@ window.INVITE = {
       id: 'minkadharana', song: 'rab', gate: 'rose', knock: 'Paanchva darwaza', khushi: 'Saath chalne ki khushi',
       hindi: 'शुभ विवाह', name: 'Minkadharana', tease: 'Bas yahi pal. This is the moment.',
       line: '5:05, not a minute later. Two families, one blessing, forever.',
-      behind: [
-        { src: 'video/ritual.mp4', poster: 'video/ritual.jpg', focus: [0.6, 0.5], alt: 'Holy water poured over the couple’s joined hands' },
-        { src: 'img/tying.webp', focus: [0.6, 0.6], alt: 'The sacred yellow thread of the mangalsutra being tied at the bride’s neck' },
-      ],
+      behind: [{ src: 'img/mangalsutra.webp', focus: [0.46, 0.44], alt: 'The mangalsutra, gold beads on a turmeric thread, resting in the couple’s joined hands' }],
       powder: '#ffc37a',
       prints: [
         { src: 'photos/roses.webp', alt: 'Khusi and Satyam back to back, Khusi holding red roses' },
@@ -124,36 +126,35 @@ window.INVITE = {
   ],
 
   /* Photo two halves of the clasped hands are cut from, in the first courtyard. */
-  hands: { src: 'photos/hands.webp', alt: 'Khusi’s hennaed hand holding Satyam’s hand' },
+  hands: { src: 'photos/joined.webp', alt: 'Khusi’s hennaed hand in Satyam’s, both wearing their rings' },
 
   /* Silk hangings in the painted corridor at the end. */
   corridor: {
-    banners: ['photos/together.webp', 'photos/roses.webp', 'photos/laughing.webp', 'photos/holding.webp'],
+    banners: ['photos/saree.webp', 'photos/roses.webp', 'photos/laughing.webp', 'photos/holding.webp'],
     first: { title: 'Paanch darwaze, paanch khushiyan.', text: 'Five doors, five joys. But one is still missing.' },
-    last: { title: 'Aakhri khushi? Aap.', text: 'The last one is you. The haveli isn’t full until you’re in it.' },
+    last: { title: 'Aakhri khushi? Aap.', text: 'The last one is you. The haveli isn’t full until you’re in it.', photo: { src: 'photos/namaste.webp', alt: 'Satyam and Khusi welcoming you with folded hands' } },
   },
 
   album: [
+    { src: 'photos/sparklers.webp', w: 1800, h: 1200, alt: 'Satyam and Khusi, hands raised together, laughing between showers of sparks', caption: 'Sparks flew. Literally.' },
     { src: 'photos/ring-exchange.webp', w: 1066, h: 1599, alt: 'Satyam slips a ring onto Khusi’s finger', caption: 'The exact second' },
+    { src: 'photos/saree.webp', w: 960, h: 1280, alt: 'Khusi smiling in a red saree, hands covered in mehndi', caption: 'Laal rang, Khusi ke sang' },
     { src: 'photos/lean.webp', w: 466, h: 312, alt: 'Khusi and Satyam sitting close together on the sofa', caption: 'Nobody else in the room' },
     { src: 'photos/roses.webp', w: 793, h: 792, alt: 'Back to back, Khusi holding red roses', caption: 'Back to back, side by side' },
+    { src: 'photos/clasp.webp', w: 1600, h: 1066, alt: 'Khusi’s hennaed hand in Satyam’s, both wearing their rings', caption: 'Haath mein haath' },
     { src: 'photos/cake.webp', w: 810, h: 1080, alt: 'Cutting the engagement cake', caption: 'Meetha pehle' },
     { src: 'photos/rings.webp', w: 665, h: 231, alt: 'Two rings in a hennaed palm', caption: 'Two rings, one palm' },
-    { src: 'photos/laughing.webp', w: 700, h: 810, alt: 'Both laughing as Satyam holds Khusi’s hand', caption: 'Khushi, caught on camera' },
-    { src: 'photos/together.webp', w: 915, h: 1220, alt: 'Standing hand in hand', caption: 'Haath mein haath' },
+    { src: 'photos/laughing.webp', w: 700, h: 810, alt: 'Both laughing as Satyam holds Khusi’s hand', caption: 'Hansi, caught on camera' },
+    { src: 'photos/namaste.webp', w: 1600, h: 1066, alt: 'Satyam and Khusi greeting everyone with folded hands', caption: 'Namaste, from both of us' },
+    { src: 'photos/together.webp', w: 915, h: 1220, alt: 'Standing hand in hand', caption: 'Bas, hum dono' },
     { src: 'photos/holding.webp', w: 720, h: 1080, alt: 'Satyam holding Khusi’s hands on stage', caption: 'Not letting go' },
   ],
 
-  finale: { src: 'photos/throne.webp', alt: 'Khusi seated on a white and silver sofa, Satyam standing beside her' },
-  /* The reply form. `parties` is what the pass says for the number of guests chosen. */
+  finale: { src: 'photos/sparklers.webp', alt: 'Satyam and Khusi, hands raised together, laughing between showers of sparks' },
+  /* The reply form, and what the pass says for a yes and for a no. */
   rsvp: {
-    parties: [
-      { upTo: 1, title: 'Solo superstar', line: 'Akele? Dance partner yahin mil jayega.' },
-      { upTo: 2, title: 'Jodi No. 1', line: 'Do ka dum! The more, the merrier.' },
-      { upTo: 4, title: 'Happy family', line: 'Chhota parivaar, bada dhamaal.' },
-      { upTo: 8, title: 'Full family, full volume', line: 'Poora parivaar! Dance floor bada karwate hain.' },
-      { upTo: 20, title: 'Poori baraat', line: 'Yeh toh poori baraat hai! Bus book kar lein?' },
-    ],
+    yesTitle: 'Khaas mehmaan',
+    yesLine: 'Dance floor par jagah pakki',
     awayTitle: 'Dil se saath',
     awayLine: 'Far from the haveli, close to our hearts',
     blessings: ['Sada khush raho!', 'Jodi salamat rahe!', 'Kisi ki nazar na lage!', 'Party kab hai?'],

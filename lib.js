@@ -16,7 +16,6 @@
   const DAY = 24 * HOUR;
   const DEFAULT_LENGTH = 2 * HOUR;
   const ICS_LIMIT = 75;
-  const MAX_GUESTS = 20;
 
   const pad = (n) => String(n).padStart(2, '0');
 
@@ -211,10 +210,6 @@
     else if (name.length > 80) errors.name = 'Please keep your name under 80 characters.';
     if (d.coming !== 'yes' && d.coming !== 'no') errors.coming = 'Let us know if you can make it.';
     if (d.coming === 'yes') {
-      const n = Number(d.count);
-      if (!Number.isInteger(n) || n < 1 || n > MAX_GUESTS) {
-        errors.count = `Choose how many of you are coming (1 to ${MAX_GUESTS}).`;
-      }
       if (!Array.isArray(d.events) || d.events.length === 0) errors.events = 'Pick at least one event.';
     }
     return errors;
@@ -223,8 +218,7 @@
   function rsvpMessage(d, ctx) {
     const lines = [`RSVP for ${ctx.couple}'s wedding`, `Name: ${String(d.name).trim()}`];
     if (d.coming === 'yes') {
-      const n = Number(d.count);
-      lines.push(`Coming: Yes, ${n} ${n === 1 ? 'guest' : 'guests'}`);
+      lines.push('Coming: Yes');
       lines.push(`Events: ${d.events.map((id) => ctx.eventNames[id] || id).join(', ')}`);
       if (d.arrival && d.arrival.trim()) lines.push(`Arriving: ${d.arrival.trim()}`);
       if (d.phone && d.phone.trim()) lines.push(`Phone: ${d.phone.trim()}`);
@@ -268,7 +262,7 @@
   return {
     formatDay, formatDayShort, formatRange, formatTime, instant, eventRange, statuses,
     countdown, resolveSide, forSide, eventsForSide, buildICS, googleCalendarUrl,
-    whatsappUrl, mapsUrl, validateRsvp, rsvpMessage, escapeHtml, MAX_GUESTS,
+    whatsappUrl, mapsUrl, validateRsvp, rsvpMessage, escapeHtml,
     rng, ellipsePoint, coverage,
   };
 });

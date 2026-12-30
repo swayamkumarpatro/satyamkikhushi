@@ -107,6 +107,7 @@
   }
 
   /* ── Two hands, printed on two lengths of silk, meeting overhead ── */
+  const SILK_TALL = 0.7316; // the garland's place was set for silk this tall, for a width of 1
   function hands(scene, src, z, view) {
     const im = root.Materials.image(src);
     const parts = [0, 1].map((i) => {
@@ -119,20 +120,23 @@
       return { m, top };
     });
     let ready = false;
-    im.ready.then((ok) => { ready = ok; });
+    let tall = SILK_TALL;
+    im.ready.then((ok) => { ready = ok; if (ok) tall = (2 * im.texture.image.height) / im.texture.image.width; });
     return {
       update(s, time) {
         const show = ready && ((s.place === 'outside' && s.facade < 1) || (s.place === 'door' && s.k === 0));
-        const w = Math.min(1.5, Math.max(0.78, view.aspect * 1.35));
+        const room = Math.min(1.5, Math.max(0.78, view.aspect * 1.35));
+        const w = room * Math.sqrt(SILK_TALL / tall); // taller silk is narrower, and hangs from the same height
+        const y = 1.62 + (room * SILK_TALL - w * tall) / 2;
         const together = P.smooth(P.span(s.place === 'door' ? s.local : 0, 0, 0.4));
         parts.forEach(({ m, top }, i) => {
           const side = i ? 1 : -1;
           m.visible = show;
-          m.scale.set(w, w * 0.7316, 1);
-          m.position.set(side * (w / 2 - 0.002 + (1 - together) * w * 0.62), 1.62, z);
+          m.scale.set(w, w * tall, 1);
+          m.position.set(side * (w / 2 - 0.002 + (1 - together) * w * 0.62), y, z);
           m.rotation.y = -side * (1 - together) * 0.5;
           top.visible = show;
-          top.position.copy(m.position); top.rotation.copy(m.rotation); top.scale.setScalar(w);
+          top.position.copy(m.position); top.position.y += ((tall - SILK_TALL) * w) / 2; top.rotation.copy(m.rotation); top.scale.setScalar(w);
           m.material.uniforms.time.value = time;
           m.material.uniforms.gust.value = 1.15 - together * 0.5;
         });

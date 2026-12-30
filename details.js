@@ -41,6 +41,7 @@
     $('letterIn').innerHTML = `<div class="words"><img class="deity" src="${esc(l.photo.src)}" alt="${esc(l.photo.alt)}" width="800" height="1067" loading="lazy">
       <p class="bless" lang="hi">${esc(l.blessings[0])}</p><p>${esc(l.blessings[1])}</p>
       <p class="ask">${esc(l.ask)}</p>
+      <div class="pair">${l.portraits.map((p) => `<span class="frame"><img src="${esc(p.src)}" alt="${esc(p.alt)}" width="600" height="750" loading="lazy"></span>`).join('')}</div>
       <h2 id="letterH" class="live ink dark-ink">${root.Live.words(C.groomFull)}</h2><p>${esc(C.groomParents)}</p>
       <p class="weds script">${esc(l.weds)}</p>
       <h2 class="live ink dark-ink">${root.Live.words(C.brideFull)}</h2><p>${esc(C.brideParents)}</p>
