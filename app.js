@@ -15,6 +15,9 @@
   const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
   const FADE = 0.09; // story units for words to come or go
   const SONG_CHANGES_AT = 0.45; // just before the doors swing
+  const NUDGE_MS = 900;
+  const initials = [C.groom[0], C.bride[0]];
+  const inOpening = () => document.body.classList.contains('intro');
   const walk = $('walk');
   const stage = $('stage');
 
@@ -42,15 +45,25 @@
     }).join('');
   }
 
+  /** The gold initials in the top bar and the crest that opens the haveli. */
+  function gild() {
+    root.Gilt.mark($('mark'), initials);
+    root.Gilt.stamp($('crest'), initials, C.crestRim);
+  }
+  function withFonts(then) {
+    if (!document.fonts || !document.fonts.load) { then(); return; }
+    Promise.all(['200px "Imperial Script"', '40px "Rozha One"'].map((f) => document.fonts.load(f))).catch(() => { /* a fallback script is used */ }).then(then);
+  }
+
   /* ── No 3D (old phone, or motion turned off): a plain picture story ── */
   function flat() {
     document.documentElement.dataset.mode = 'flat';
     document.body.classList.remove('intro');
     $('names').classList.add('script');
     document.querySelectorAll('.walk .live').forEach((el) => root.Live.play(el, true));
-    const mark = () => root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]);
-    if (document.fonts) document.fonts.load('200px "Imperial Script"').then(mark, mark); else mark();
-    $('cue').textContent = C.opening.cueStill;
+    withFonts(gild);
+    $('cue').textContent = C.opening.cue;
+    $('open').addEventListener('click', () => $('beat').scrollIntoView()); // the tap itself starts the song
   }
 
   /* ── Fading the words in and out ───────────────────────── */
@@ -87,7 +100,7 @@
      The stage is pinned while the guest is on the walk, so the page may be moved underneath it
      unseen: once a swipe has died down, the page is put back level with the stop being walked to.
      However strong a swipe is, the next one always starts from there. */
-  function footsteps(walker) {
+  function footsteps(walker, gate) {
     const swipes = Steps.swipes();
     let touching = false;
     let awake = false; // the guest has touched something, so scrolling is theirs and not the browser restoring a page
@@ -96,9 +109,9 @@
     let holding = false; // while true, a finger on the stage moves the walk and not the page
     let finger = null;
     const hold = (v) => { if (v !== holding) { holding = v; stage.style.touchAction = v ? 'pinch-zoom' : ''; } };
-    const opening = () => document.body.classList.contains('intro'); // a swipe only hurries the opening along
     const setHeight = (v) => { if (v !== height) { height = v; walk.style.setProperty('--screens', v); } };
     setHeight(walker.last + 1);
+    hold(true);
     const wake = () => { awake = true; };
     ['wheel', 'keydown', 'pointerdown'].forEach((e) => root.addEventListener(e, wake, { passive: true }));
     root.addEventListener('touchstart', () => { wake(); touching = true; swipes.begin(); }, { passive: true });
@@ -112,8 +125,9 @@
       if (Math.abs(way) < SWIPE_PX) return;
       finger = null; // one swipe, one step
       if (way < 0) walker.back(walker.target - 1);
-      else if (!opening()) walker.forward();
+      else if (!inOpening()) gate.swipe(); // until the opening is over, a swipe only hurries it along
     });
+    stage.addEventListener('touchend', () => gate.lifted());
     let resizedAt = -1e9;
     root.addEventListener('resize', () => { resizedAt = performance.now(); });
 
@@ -139,7 +153,7 @@
       if (now - resizedAt < SETTLE_MS * 2) { settle(box, screen, now); return; }
       hold(!walker.done);
       const way = swipes.moved(now, at, touching, SWIPE_PX / screen);
-      if (way > 0 && !opening()) walker.forward();
+      if (way > 0 && !inOpening()) gate.scroll();
       if (way < 0) walker.back(walker.target - 1);
       if (swipes.way < 0 && at < walker.target - 1) walker.back(Math.ceil(at)); // a long way back is fine in one go
       const quiet = !touching && swipes.quietFor(now) > SETTLE_MS;
@@ -149,9 +163,36 @@
     };
   }
 
+  /* ── One tap opens the haveli, and the song starts with it ── */
+  function frontDoor(walker) {
+    let nudged = -NUDGE_MS;
+    /** The guest is scrolling at a door that needs a tap: the crest swells once. */
+    const nudge = () => {
+      const now = performance.now();
+      if (now - nudged < NUDGE_MS || !$('open').animate) return;
+      nudged = now;
+      $('open').animate([{ scale: 1 }, { scale: 1.12, offset: 0.35 }, { scale: 1 }], { duration: NUDGE_MS, easing: 'cubic-bezier(.3,0,.2,1)' });
+    };
+    const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+    const gate = root.WalkGate.gate({ walker, sound: root.Sound, opening: inOpening, nudge, wait });
+    document.addEventListener('click', () => gate.touched(), true);
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') gate.touched(); }, true);
+    /* A mouse wheel stays at the front too, so nobody walks in without the song. */
+    const wheel = (e) => {
+      if (!gate.shut) { root.removeEventListener('wheel', wheel); return; }
+      if (e.ctrlKey || walk.getBoundingClientRect().top < -1) return;
+      e.preventDefault();
+      if (e.deltaY > 0 && !inOpening()) gate.scroll();
+    };
+    root.addEventListener('wheel', wheel, { passive: false });
+    return gate;
+  }
+
   function startWalk(scene) {
+    root.Place.keep();
     const walker = Steps.walker(scene.plan);
-    const step = footsteps(walker);
+    const gate = frontDoor(walker);
+    const step = footsteps(walker, gate);
     const setWords = fader();
     const next = $('next');
     let last = performance.now();
@@ -177,6 +218,7 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!document.hidden) step(now);
+      document.body.classList.toggle('at-door', gate.shut);
       const box = walk.getBoundingClientRect();
       if (box.bottom > 0 && !document.hidden) {
         const story = walker.walk(dt);
@@ -200,12 +242,15 @@
       return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1];
     };
     stage.addEventListener('pointermove', (e) => { scene.lookAt(...aim(e)); }, { passive: true });
-    stage.addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const [x, y] = aim(e); scene.toss(x, -y); if (walker.target === 0 && !document.body.classList.contains('intro')) walker.forward(true); });
+    stage.addEventListener('click', (e) => { if (e.target.closest('a,button')) return; const [x, y] = aim(e); scene.toss(x, -y); if (walker.target === 0) gate.tap(); });
+    $('open').addEventListener('click', () => gate.tap());
 
     Promise.race([scene.ready, new Promise((r) => { setTimeout(r, LOAD_PATIENCE_MS); })]).then(() => { $('cue').textContent = C.opening.cue; });
-    const curtainUp = () => { scene.relabel(); root.Gilt.mark($('mark'), [C.groom[0], C.bride[0]]); root.Prologue.play(scene.act, () => document.body.classList.remove('intro'), scene.prepare); };
-    if (document.fonts && document.fonts.load) Promise.all(['200px "Imperial Script"', '40px "Rozha One"'].map((f) => document.fonts.load(f))).catch(() => { /* a fallback script is used */ }).then(curtainUp);
-    else curtainUp();
+    withFonts(() => {
+      scene.relabel();
+      gild();
+      root.Prologue.play(scene.act, () => { document.body.classList.remove('intro'); gate.raised(); }, scene.prepare);
+    });
     requestAnimationFrame(tick);
   }
 
@@ -217,7 +262,7 @@
     const touches = ['pointerup', 'touchend', 'click', 'keydown'];
     const settle = () => touches.forEach((t) => document.removeEventListener(t, tryAgain, true));
     const begin = () => root.Sound.start().then((playing) => { if (playing) settle(); else say('Play music', true); });
-    /* The song is on by default. If the browser refuses, the guest's next touch starts it. */
+    /* The song is on by default. If the browser refuses, the tap that opens the haveli starts it. */
     function tryAgain(e) { if (!b.contains(e.target)) begin(); }
     b.addEventListener('click', () => { settle(); if (root.Sound.on) root.Sound.stop(); else root.Sound.start(); });
     if (!root.Sound.available) return;

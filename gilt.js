@@ -224,8 +224,11 @@
     monogram(g, k, 0.035, initials, false);
     paint(canvas, c);
   }
+  /** The whole crest, still, for the button that opens the haveli. */
+  function stamp(canvas, initials, rim) { paint(canvas, crestArt(initials, rim).c); }
   function paint(canvas, art) {
     const g = canvas.getContext('2d');
+    g.imageSmoothingQuality = 'high';
     g.clearRect(0, 0, canvas.width, canvas.height);
     g.drawImage(art, 0, 0, canvas.width, canvas.height);
     g.globalCompositeOperation = 'source-in';
@@ -267,5 +270,5 @@
     new IntersectionObserver(([e]) => { const was = near; near = e.isIntersecting; if (near && !was) { since = 0; requestAnimationFrame(frame); } }, { threshold: 0.2 }).observe(canvas);
   }
 
-  root.Gilt = { crestArt, wordsArt, make, mark, seal };
+  root.Gilt = { crestArt, wordsArt, make, mark, stamp, seal };
 })(typeof self !== 'undefined' ? self : this);

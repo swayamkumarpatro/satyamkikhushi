@@ -28,8 +28,7 @@ window.INVITE = {
   opening: {
     line: 'Sab khushi dhoondte hain. Satyam ko mil gayi.',
     meaning: 'Everyone looks for happiness. Satyam found his.',
-    cue: 'Tap or scroll to open the haveli', // either works; on an iPhone only a tap may start the music
-    cueStill: 'Scroll to open the haveli',    // for guests who have turned animation off
+    cue: 'Tap to open the haveli', // the song starts with this tap: browsers allow no sound before one
   },
 
   /* The formal invitation, worded as on the printed card. */
