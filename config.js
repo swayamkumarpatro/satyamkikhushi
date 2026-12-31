@@ -22,7 +22,8 @@ window.INVITE = {
   venue: { name: 'Green Courtyard', address: 'Haridakhandi Square, Berhampur', mapUrl: 'https://maps.app.goo.gl/efq6zvUegHvV2XyK8' },
   /* As printed on the back of the card. The flat number is left off this page on purpose. */
   contacts: [{ name: 'Smt. K. Sangita Patro & Sri K. Manoj Kumar Patro', role: 'Hill Patna, Berhampur', phones: ['+91 94371 60917', '+91 94393 57222', '+91 70084 63900'] }],
-  /* Songs change as guests walk. A door plays the song named in its `song`; everywhere else plays `khushi`. */
+  /* Songs change as guests walk: the old one fades as soon as they move on. A door plays the song named
+     in its `song`; everywhere else plays `khushi`. */
   songs: { khushi: 'audio/khushiyan.mp3', baraat: 'audio/baraat.mp3', mehndi: 'audio/mehndi.mp3', rab: 'audio/rab.mp3' },
 
   opening: {
@@ -52,7 +53,8 @@ window.INVITE = {
   /* The five doors, in walking order. The first is the ring ceremony; the rest
      are the wedding day itself, from morning light to golden hour.
      gate:   rose | lotus | peacock | green | cream (the painted doorway)
-     behind: one or two pictures or .mp4 clips seen when the doors open
+     behind: one or two pictures or .mp4 clips seen when the doors open. `focus` is the point to keep in view;
+             `show` is how much of the first picture's height a wide screen must show (for tall photos: 0.6 keeps faces and hands)
      prints: photos hung in the courtyard before the door
      powder: the colour that bursts out as the doors open
      date/start/end: 'YYYY-MM-DD' and 'HH:MM', or '' */
@@ -63,7 +65,7 @@ window.INVITE = {
       line: 'A ring, a promise, and a lifetime ahead.',
       done: 'Already happened, and we’re still smiling',
       explain: 'The ring ceremony, where it all became official. The rest of the doors are for you.',
-      behind: [{ src: 'photos/ring-exchange.webp', focus: [0.5, 0.56], alt: 'Satyam slips a ring onto Khusi’s finger, both smiling at each other' }],
+      behind: [{ src: 'photos/ring-exchange.webp', focus: [0.5, 0.52], show: 0.6, alt: 'Satyam slips a ring onto Khusi’s finger, both smiling at each other' }],
       powder: '#ffe9b8', prints: [], date: '', start: '', end: '',
     },
     {
@@ -113,7 +115,7 @@ window.INVITE = {
       id: 'minkadharana', song: 'rab', gate: 'rose', knock: 'Paanchva darwaza', khushi: 'Saath chalne ki khushi',
       hindi: 'शुभ विवाह', name: 'Minkadharana', tease: 'Bas yahi pal. This is the moment.',
       line: '5:05, not a minute later. Two families, one blessing, forever.',
-      behind: [{ src: 'img/mangalsutra.webp', focus: [0.46, 0.44], alt: 'The mangalsutra, gold beads on a turmeric thread, resting in the couple’s joined hands' }],
+      behind: [{ src: 'img/mangalsutra.webp', focus: [0.46, 0.42], show: 0.7, alt: 'The mangalsutra, gold beads on a turmeric thread, resting in the couple’s joined hands' }],
       powder: '#ffc37a',
       prints: [
         { src: 'photos/roses.webp', alt: 'Khusi and Satyam back to back, Khusi holding red roses' },

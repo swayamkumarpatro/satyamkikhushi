@@ -10,6 +10,9 @@
   'use strict';
   const COURT = 6.4;        // courtyard depth before a gate
   const BEHIND = 2.4;       // from a gate to the picture behind it
+  const SWAY = 0.12;        // how far the guest strays from the middle of a courtyard
+  const TURN = 0.24;        // and turns, first to the photo on the left, then to the one on the right
+  const UNHURRIED = 0.35;   // less of both where no photos hang
   const STEP = COURT + BEHIND;
   const OUTSIDE = 12.5;      // where the guest starts, in front of the haveli
   const START_PITCH = 0.27; // looking up at the domes, with sky for the names
@@ -41,7 +44,8 @@
   /** Seconds a guest needs to see `count` words written and read them. */
   const readingTime = (count) => Math.max(LEAST_S, WRITING_S + count * PER_WORD_S);
 
-  /** @param {{eye:number, two:boolean, knock?:number, inside?:number}[]} doors knock and inside are word counts
+  /** @param {{eye:number, two:boolean, looks?:boolean, knock?:number, inside?:number}[]} doors knock and inside are word counts;
+   *    looks: photos hang in this courtyard, so the guest turns to see them
    *  @param {{beat?:number, hallFirst?:number, hallLast?:number}} counts words in the opening and corridor */
   function plan(doors, counts = {}) {
     let at = OPEN_LEN;
@@ -99,11 +103,12 @@
     else if (local < 2.15 + h) z = lerp(leg.gate - 0.02, leg.gate - 0.5, span(local, 1.55, 2.15 + h));
     else z = lerp(leg.gate - 0.5, leg.gate - BEHIND, smooth(span(local, 2.15 + h, DOOR_LEN + h)));
     const sway = span(local, 0.1, 1.05);
+    const eager = leg.looks ? 1 : UNHURRIED;
     return {
       place: 'door', k: leg.k, local, z,
       y: lerp(prevEye, leg.eye, smooth(span(local, 0.1, 1))),
-      x: Math.sin(sway * Math.PI * 2) * 0.24,
-      yaw: Math.sin(sway * Math.PI * 2) * 0.16,
+      x: Math.sin(sway * Math.PI * 2) * SWAY * eager,
+      yaw: Math.sin(sway * Math.PI * 2) * TURN * eager,
       open: smooth(span(local, 0.72, 1.32)),
       powder: span(local, 0.8, 1.75),
       mix: leg.two ? smooth(span(local, 1.95, 2.3)) : 0,
@@ -128,5 +133,24 @@
     return last ? { ...s, y: lerp(s.y, CORRIDOR_EYE, smooth(s.dissolve)) } : s; // rise to the corridor's eye level
   }
 
-  return { plan, state, stretchAt, readingTime, WORDS, gateZ, COURT, BEHIND, STEP, OPEN_LEN, OUTSIDE, START_PITCH, START_EYE, CORRIDOR_EYE, clamp, lerp, span, smooth };
+  /* The two photos in a courtyard. Each hangs where both faces can be seen, and glides aside on its garlands
+     as the guest comes near. A phone sees one at a time, so there the second waits out of sight for its turn. */
+  const HANG = { z: [2.9, 1.3], leaves: [1.75, 1], comes: [3.9, 3], aside: 1.1, asideWide: 0.2, drop: 0.05 };
+  /**
+   * @param {number} i 0 = left, 1 = right
+   * @param {number} away how far in front of the guest it hangs
+   * @param {number} aspect the screen's width over its height
+   * @returns {{x: number, shown: boolean}} x is measured outwards from the middle
+   */
+  function hang(i, away, aspect) {
+    const phone = aspect < 1;
+    const waiting = phone && i ? smooth(span(away, HANG.comes[1], HANG.comes[0])) : 0;
+    const leaving = smooth(span(-away, -HANG.leaves[0], -HANG.leaves[1]));
+    return {
+      x: clamp(0.2 + 0.53 * aspect, 0.45, 1.25) + Math.max(waiting, leaving) * (phone ? HANG.aside : HANG.asideWide),
+      shown: away > 0.02 && waiting < 1,
+    };
+  }
+
+  return { plan, state, hang, HANG, stretchAt, readingTime, WORDS, gateZ, COURT, BEHIND, STEP, OPEN_LEN, OUTSIDE, START_PITCH, START_EYE, CORRIDOR_EYE, clamp, lerp, span, smooth };
 });

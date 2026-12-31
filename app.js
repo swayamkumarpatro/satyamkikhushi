@@ -14,7 +14,6 @@
   const SPARE = 9; // screens of room below the walk, so that no swipe is strong enough to run past a door
   const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
   const FADE = 0.09; // story units for words to come or go
-  const SONG_CHANGES_AT = 0.45; // just before the doors swing
   const NUDGE_MS = 900;
   const initials = [C.groom[0], C.bride[0]];
   const inOpening = () => document.body.classList.contains('intro');
@@ -113,7 +112,7 @@
     setHeight(walker.last + 1);
     hold(true);
     const wake = () => { awake = true; };
-    ['wheel', 'keydown', 'pointerdown'].forEach((e) => root.addEventListener(e, wake, { passive: true }));
+    ['wheel', 'keydown', 'pointerdown', 'click'].forEach((e) => root.addEventListener(e, wake, { passive: true })); // a screen reader only clicks
     root.addEventListener('touchstart', () => { wake(); touching = true; swipes.begin(); }, { passive: true });
     ['touchend', 'touchcancel'].forEach((e) => root.addEventListener(e, (t) => { touching = t.touches.length > 0; }, { passive: true }));
     root.addEventListener('keydown', (e) => { if (!e.repeat && SCROLL_KEYS.includes(e.key)) swipes.begin(); });
@@ -209,8 +208,9 @@
       if (text !== label) { label = text; next.textContent = text; }
     }
     function sounds(s) {
-      if (s.place !== 'door') { root.Sound.scene(''); return; }
-      if (s.local > SONG_CHANGES_AT) root.Sound.scene(C.doors[s.k].song);
+      const goingTo = C.doors[walker.target - 1]; // none at the front, nor in the corridor at the end
+      root.Sound.scene(goingTo ? goingTo.song : ''); // so the old song fades the moment the guest moves on
+      if (s.place !== 'door') return;
       if (s.open > 0.06 && s.open < 0.9 && doorSounded !== s.k) { doorSounded = s.k; root.Sound.door(); if (s.k === 0) root.Sound.chime(); }
       if (s.open === 0 && doorSounded === s.k) doorSounded = -1;
     }

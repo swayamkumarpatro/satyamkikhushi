@@ -141,6 +141,7 @@
       const w = wide ? 0.94 : Math.min(0.84, 1.12 * a);
       const h = w / a;
       const cut = wide ? { cap: 0.15, lobes: 3, foot: true } : { cap: 0.27, lobes: 4 };
+      swing.userData.tall = h;
       const picture = new T.ShapeGeometry(toShape(root.Shapes.outline(w, h, cut)));
       const { position, uv } = picture.attributes;
       for (let i = 0; i < uv.count; i += 1) uv.setXY(i, position.getX(i) / w + 0.5, position.getY(i) / h + 1);
@@ -295,8 +296,9 @@
     const prints = (door.prints || []).slice(0, 2).map((p, i) => {
       const f = framedPrint(jobs, p, shared);
       const s = i ? 1 : -1;
-      f.position.set(0, 0, i ? 2.55 : 4.35);
-      f.userData = { side: s, phase: i * 2.1 };
+      f.position.set(0, 0, P.HANG.z[i]);
+      f.rotation.y = -s * 0.28;
+      f.userData = { ...f.userData, side: s, phase: i * 2.1 };
       group.add(f);
       return f;
     });
@@ -306,6 +308,7 @@
     (door.behind || []).slice(0, 2).forEach((b, i) => {
       const u = i ? { map: 'mapB', a: 'aspectB', f: 'focusB' } : { map: 'mapA', a: 'aspectA', f: 'focusA' };
       pic.uniforms[u.f].value.set(...(b.focus || [0.5, 0.5]));
+      if (!i) pic.uniforms.leastA.value = b.show || 0;
       const still = M.image(b.poster || b.src);
       jobs.push(still.ready.then((ok) => {
         if (ok) { pic.uniforms[u.map].value = still.texture; pic.uniforms[u.a].value = still.texture.image.width / still.texture.image.height; }
@@ -331,8 +334,6 @@
       const lit = new T.Color('#c08a5a');
       const cols = pts.flatMap((v, i) => { const k = (v.z < -0.1 ? 0.3 : 0.85) * [1, 0.8, 0.62, 0.7][Math.floor(i / 6)]; return [lit.r * k, lit.g * k, lit.b * k]; });
       passage.geometry.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
-      const spread = Math.min(1.25, Math.max(0.6, view.aspect * 1.05));
-      prints.forEach((f) => { f.position.x = f.userData.side * spread; f.position.y = 1.62 + (leg.eye - 0.85) * 0.3; f.rotation.y = -f.userData.side * 0.28; });
     }
 
     function update(s, time, camZ) {
@@ -365,7 +366,14 @@
       });
       flowers.position.y = Math.sin(time * 0.9 + leg.k) * 0.01;
       flowers.rotation.z = Math.sin(time * 0.6 + leg.k) * 0.003;
-      prints.forEach((f) => { f.rotation.z = Math.sin(time * 0.8 + f.userData.phase) * 0.012; f.visible = f.children.length > 0 && camZ > leg.gate + f.position.z + 0.02; });
+      prints.forEach((f, i) => {
+        const { side, phase, tall } = f.userData;
+        const at = P.hang(i, camZ - leg.gate - P.HANG.z[i], view.aspect);
+        f.visible = Boolean(tall) && at.shown;
+        f.position.x = side * at.x;
+        f.position.y = leg.eye + P.HANG.drop + (tall || 0) / 2;
+        f.rotation.z = Math.sin(time * 0.8 + phase) * 0.012;
+      });
       const u = pic.uniforms;
       u.time.value = time;
       u.mixAmt.value = here ? s.mix : 0;
@@ -387,6 +395,9 @@
   }
 
   /* ── The painted corridor, hung with silk ──────────────── */
+  /* How near the guest comes before a silk melts away, so no one is left without a head. A phone sees less, so sooner. */
+  const SILK_FADES = [1.95, 1.35];
+  const SILK_FADES_PHONE = [2.6, 2.05];
   function corridor(z, banners, view) {
     const group = new T.Group();
     const jobs = [];
@@ -419,6 +430,7 @@
     flat(len, top, -w, top / 2, mid, 0, Math.PI / 2, wallMat);
     flat(len, top, w, top / 2, mid, 0, -Math.PI / 2, wallMat);
     flat(w * 2, top, 0, top / 2, z - far, 0, 0, wallMat);
+    const silkOut = () => P.clamp(view.aspect * 0.9, 0.44, 0.74); // closer in on a phone, where the view is narrow
     const cloths = banners.slice(0, 4).map((src, i) => {
       const pic = M.image(src);
       const mat = M.silk(pic.texture, { phase: i * 1.9 });
@@ -431,20 +443,28 @@
         const a = pic.texture.image.width / pic.texture.image.height;
         const h = Math.min(1.35, 0.98 / a);
         m.scale.set(h * a, h, 1);
-        m.position.set(s * 0.74, P.CORRIDOR_EYE + 0.02, z - 4.1 - i * 2);
+        m.userData.side = s;
+        m.position.set(s * silkOut(), P.CORRIDOR_EYE + 0.02, z - 4.1 - i * 2);
         m.rotation.y = -s * 0.32;
-        m.visible = true;
+        m.userData.ready = true;
         return ok;
       }));
       group.add(m);
       return m;
     });
     return {
-      group, jobs, layout() { void view; },
-      update(s, time) {
+      group, jobs,
+      layout() { cloths.forEach((m) => { if (m.userData.ready) m.position.x = m.userData.side * silkOut(); }); },
+      update(s, time, camZ) {
         const light = s.place === 'corridor' ? s.light : 0;
         wallMat.uniforms.warm.value = light * 0.6;
-        cloths.forEach((m) => { m.material.uniforms.time.value = time; });
+        const [far, near] = view.aspect < 1 ? SILK_FADES_PHONE : SILK_FADES;
+        cloths.forEach((m) => {
+          const gone = P.smooth(P.span(-(camZ - m.position.z), -far, -near));
+          m.visible = Boolean(m.userData.ready) && gone < 1;
+          m.material.uniforms.time.value = time;
+          m.material.uniforms.gone.value = gone;
+        });
       },
     };
   }

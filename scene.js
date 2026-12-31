@@ -156,7 +156,7 @@
     const count = (...texts) => texts.join(' ').split(/\s+/).filter(Boolean).length;
     const { opening, corridor } = invite;
     const plan = P.plan(invite.doors.map((d) => ({
-      eye: R.doorBox(d.gate).eye, two: d.behind.length > 1,
+      eye: R.doorBox(d.gate).eye, two: d.behind.length > 1, looks: (d.prints || []).length > 0,
       knock: count(d.knock, d.khushi, d.tease), inside: count(d.hindi, d.name, d.line, d.done || root.Details.when(d)),
     })), { beat: count(opening.line, opening.meaning), hallFirst: count(corridor.first.title, corridor.first.text), hallLast: count(corridor.last.title, corridor.last.text) });
     const shared = {
@@ -331,7 +331,7 @@
       liveGold(s, time);
       if (front.group.visible) front.update(s, time, night);
       rooms.forEach((r) => { if (r.group.visible) r.update(s, time, s.z); });
-      if (hall.group.visible) hall.update(s, time);
+      if (hall.group.visible) hall.update(s, time, camera.position.z);
       ring.update(s, time);
       joined.update(s, time);
       drift.update(camera.position, dt, time, s.place === 'door' && s.local > 1.4 && s.dissolve === 0 ? 0.08 : (s.place === 'outside' ? P.span(shown, 0.9, 1.5) * 0.4 : 0.4));

@@ -59,21 +59,39 @@
   }
 
   /* ── The picture behind a door. It fills the screen, can turn into a second
-        picture, and finally breaks up like colour powder blown off a plate. ── */
+        picture, and finally breaks up like colour powder blown off a plate.
+        A tall picture on a wide screen would lose its faces, so `least` says how much of its
+        height must stay in view. The room left at the sides is the same picture, mirrored,
+        darker, and more blurred the further out it goes. ── */
   const pictureShader = {
     vertex: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragment: `
       uniform sampler2D mapA, mapB, noiseMap;
-      uniform float aspectA, aspectB, planeAspect, mixAmt, dissolve, zoom, time, lit;
+      uniform float aspectA, aspectB, leastA, planeAspect, mixAmt, dissolve, zoom, time, lit;
       uniform vec2 focusA, focusB; uniform vec3 powder; varying vec2 vUv;
       vec2 cover(vec2 uv, float a, vec2 f, float z){
         vec2 s = planeAspect > a ? vec2(1., a / planeAspect) : vec2(planeAspect / a, 1.);
         s /= z; vec2 o = clamp(vec2(f.x, 1. - f.y) - s * .5, vec2(0.), 1. - s);
         return o + uv * s;
       }
+      vec3 whole(vec2 uv, vec2 drift){
+        float tall = max(aspectA / planeAspect, leastA);
+        vec2 s = vec2(tall * planeAspect / aspectA, tall) / zoom;
+        vec2 p = vec2(.5 + (uv.x - .5) * s.x, clamp(1. - focusA.y - s.y * .5, 0., 1. - s.y) + uv.y * s.y) + drift;
+        float out_ = max(-p.x, p.x - 1.);
+        vec2 q = vec2(1. - abs(1. - abs(p.x)), p.y);
+        float soft = smoothstep(-.10, .10, out_);
+        if (soft < .004) return texture2D(mapA, q).rgb;
+        vec3 sum = vec3(0.);
+        for (int i = 0; i < 20; i++) {
+          float k = (float(i) + .5) / 20.; float a = float(i) * 2.39996;
+          sum += texture2D(mapA, q + vec2(cos(a), sin(a) * aspectA) * sqrt(k) * .085 * soft, soft * 4.6).rgb;
+        }
+        return sum / 20. * mix(1., .62, smoothstep(-.02, .22, out_));
+      }
       void main(){
         vec2 drift = vec2(sin(time * .21), cos(time * .17)) * .004;
-        vec3 a = texture2D(mapA, cover(vUv, aspectA, focusA, zoom) + drift).rgb;
+        vec3 a = leastA * planeAspect > aspectA ? whole(vUv, drift) : texture2D(mapA, cover(vUv, aspectA, focusA, zoom) + drift).rgb;
         float n = texture2D(noiseMap, vUv * vec2(planeAspect, 1.) * .62 + vec2(0., -time * .012)).r;
         float grain = texture2D(noiseMap, vUv * 5.3).r;
         n = n * .82 + grain * .18;
@@ -98,7 +116,7 @@
       transparent: true, vertexShader: pictureShader.vertex, fragmentShader: pictureShader.fragment,
       uniforms: {
         mapA: { value: null }, mapB: { value: null }, noiseMap: { value: noise },
-        aspectA: { value: 1 }, aspectB: { value: 1 }, planeAspect: { value: 1 },
+        aspectA: { value: 1 }, aspectB: { value: 1 }, leastA: { value: 0 }, planeAspect: { value: 1 },
         mixAmt: { value: 0 }, dissolve: { value: 0 }, zoom: { value: 1.03 }, time: { value: 0 }, lit: { value: 1 },
         focusA: { value: new T.Vector2(0.5, 0.5) }, focusB: { value: new T.Vector2(0.5, 0.5) },
         powder: { value: new T.Color(powder) },
@@ -113,7 +131,7 @@
       uniforms: {
         map: { value: texture }, time: { value: 0 }, phase: { value: opts.phase || 0 },
         from: { value: new T.Vector2(...(opts.from || [0, 0])) }, size: { value: new T.Vector2(...(opts.size || [1, 1])) },
-        gust: { value: 1 },
+        gust: { value: 1 }, gone: { value: 0 },
       },
       vertexShader: `
         uniform float time, phase, gust; varying vec2 vUv; varying float vShade;
@@ -127,7 +145,7 @@
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
         }`,
       fragmentShader: `
-        uniform sampler2D map; uniform vec2 from, size; varying vec2 vUv; varying float vShade;
+        uniform sampler2D map; uniform vec2 from, size; uniform float gone; varying vec2 vUv; varying float vShade;
         void main(){
           vec2 uv = gl_FrontFacing ? vUv : vec2(1. - vUv.x, vUv.y);
           vec4 c = texture2D(map, from + uv * size);
@@ -135,7 +153,7 @@
           float cusp = .05 * (1. - abs(sin(vUv.x * 3.14159 * 6.)));
           if (vUv.y < cusp) discard;
           float hem = smoothstep(.0, .012, min(vUv.x, 1. - vUv.x)) * smoothstep(.022, .03, vUv.y - cusp);
-          gl_FragColor = vec4(mix(vec3(.93,.68,.24) * (.8 + .3 * sin(vUv.x * 60. + vUv.y * 40.)), c.rgb, hem) * vShade * weave, 1.);
+          gl_FragColor = vec4(mix(vec3(.93,.68,.24) * (.8 + .3 * sin(vUv.x * 60. + vUv.y * 40.)), c.rgb, hem) * vShade * weave, 1. - gone);
         }`,
     });
   }
